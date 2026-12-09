@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#05060f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Fluister-Pong</title>
+<style>
+:root {
+  --bg: #05060f; --bg2: #0b0f2a; --paneel: #10153a; --rand: #262d63; --tekst: #e8ecff; --zacht: #9aa3d6;
+  --cyaan: #2ef2ff; --magenta: #ff3df2; --geel: #fff36b; --groen: #4dff9a; --rood: #ff4d6d;
+  --glow-c: 0 0 8px rgba(46,242,255,.8), 0 0 24px rgba(46,242,255,.45);
+  --glow-m: 0 0 8px rgba(255,61,242,.8), 0 0 24px rgba(255,61,242,.45);
+  --font: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "Courier New", monospace;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--tekst); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { overscroll-behavior: none; }
+.scherm { display: none; min-height: 100%; }
+.scherm.actief { display: flex; }
+.kolom { flex-direction: column; align-items: center; padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); gap: 16px; max-width: 560px; margin: 0 auto; width: 100%; }
+h1, h2 { font-family: var(--font); letter-spacing: .06em; margin: 0; text-align: center; }
+h1 { font-size: clamp(2rem, 9vw, 3.1rem); line-height: 1.05; color: var(--cyaan); text-shadow: var(--glow-c); }
+h1 span { color: var(--magenta); text-shadow: var(--glow-m); }
+h2 { font-size: 1.35rem; color: var(--cyaan); text-shadow: var(--glow-c); }
+p { margin: 0; }
+.zacht { color: var(--zacht); }
+.klein { font-size: .88rem; }
+button { font: inherit; }
+.knop { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 60px; padding: 14px 20px; border-radius: 16px; border: 2px solid var(--cyaan);
+  background: rgba(46,242,255,.08); color: var(--tekst); font-weight: 700; font-size: 1.12rem; letter-spacing: .02em; cursor: pointer; box-shadow: 0 0 14px rgba(46,242,255,.25), inset 0 0 14px rgba(46,242,255,.12);
+  transition: transform .12s, background .2s, box-shadow .2s; }
+.knop:active { transform: scale(.97); }
+.knop:hover { background: rgba(46,242,255,.16); }
+.knop.m { border-color: var(--magenta); background: rgba(255,61,242,.08); box-shadow: 0 0 14px rgba(255,61,242,.25), inset 0 0 14px rgba(255,61,242,.12); }
+.knop.m:hover { background: rgba(255,61,242,.16); }
+.knop.stil { border-color: var(--rand); background: transparent; box-shadow: none; font-weight: 600; min-height: 52px; }
+.knop:disabled { opacity: .45; cursor: default; }
+.knop:focus-visible, .seg button:focus-visible, select:focus-visible { outline: 3px solid var(--geel); outline-offset: 3px; }
+.kaart { width: 100%; background: linear-gradient(180deg, var(--paneel), rgba(16,21,58,.6)); border: 1px solid var(--rand); border-radius: 18px; padding: 16px; }
+.stappen { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+.rij { display: flex; gap: 10px; width: 100%; }
+.rij > * { flex: 1; }
+.seg { display: flex; border: 2px solid var(--rand); border-radius: 14px; overflow: hidden; width: 100%; }
+.seg button { flex: 1; min-height: 50px; border: 0; background: transparent; color: var(--zacht); font-weight: 700; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: rgba(46,242,255,.16); color: var(--cyaan); text-shadow: var(--glow-c); }
+.label { font-size: .8rem; text-transform: uppercase; letter-spacing: .12em; color: var(--zacht); margin-bottom: 6px; }
+.meter { position: relative; height: 26px; border-radius: 13px; background: #070a20; border: 1px solid var(--rand); overflow: hidden; }
+.meter i { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, #1b6cff, var(--cyaan), var(--magenta)); box-shadow: var(--glow-c); transition: width .08s; }
+.meter b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--geel); box-shadow: 0 0 6px var(--geel); left: 0; }
+.vink { display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: start; }
+.vink .ic { font-size: 1.2rem; line-height: 1.3; text-align: center; }
+.goed { color: var(--groen); } .fout { color: var(--rood); } .wacht { color: var(--zacht); }
+.logo-veld { width: 100%; height: 150px; border-radius: 18px; border: 1px solid var(--rand); background: radial-gradient(ellipse at 50% 120%, rgba(255,61,242,.18), transparent 60%), var(--bg2); }
+.tafel { width: 100%; display: flex; justify-content: center; }
+.tafel svg { width: 210px; height: auto; }
+.luister-golf { width: 120px; height: 120px; margin: 8px auto; position: relative; }
+.luister-golf i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--magenta); opacity: 0; animation: golf 2.4s infinite ease-out; }
+.luister-golf i:nth-child(2) { animation-delay: .8s; } .luister-golf i:nth-child(3) { animation-delay: 1.6s; }
+.luister-golf b { position: absolute; inset: 42px; border-radius: 50%; background: var(--magenta); box-shadow: var(--glow-m); }
+@keyframes golf { from { transform: scale(.35); opacity: .9; } to { transform: scale(1); opacity: 0; } }
+
+/* ---------- speelveld (telefoonweergave, ook gebruikt in de testmodus) ---------- */
+#spel { position: fixed; inset: 0; flex-direction: column; background: var(--bg); touch-action: none; user-select: none; -webkit-user-select: none; }
+.tel { position: relative; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tel canvas { flex: 1; width: 100%; min-height: 0; display: block; touch-action: none; }
+.hud { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 14px 6px; font-family: var(--font); }
+.sc { display: flex; flex-direction: column; line-height: 1; }
+.sc.ander { align-items: flex-end; }
+.sc .lbl { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--zacht); margin-bottom: 4px; }
+.sc b { font-size: 2.6rem; font-weight: 800; }
+.sc.mij b { color: var(--cyaan); text-shadow: var(--glow-c); }
+.sc.ander b { color: var(--magenta); text-shadow: var(--glow-m); }
+.sc b.pop { animation: pop .6s ease-out; }
+@keyframes pop { 0% { transform: scale(1); } 30% { transform: scale(1.5); } 100% { transform: scale(1); } }
+.radio { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 86px; background: none; border: 0; color: inherit; cursor: pointer; padding: 4px; }
+.radio i { width: 16px; height: 16px; border-radius: 50%; background: #2a2f55; transition: background .15s, box-shadow .15s; }
+.radio span { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--zacht); }
+.radio.zendt i { background: var(--cyaan); box-shadow: var(--glow-c); animation: knipper .5s infinite alternate; }
+.radio.zendt span { color: var(--cyaan); }
+.radio.hoort i { background: var(--magenta); box-shadow: var(--glow-m); animation: knipper .35s infinite alternate; }
+.radio.hoort span { color: var(--magenta); }
+@keyframes knipper { from { opacity: 1; } to { opacity: .45; } }
+.status { min-height: 1.6em; padding: 6px 14px max(10px, env(safe-area-inset-bottom)); text-align: center; color: var(--zacht); font-size: .95rem; }
+.sluit { position: absolute; top: max(64px, calc(env(safe-area-inset-top) + 56px)); right: 10px; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--rand); background: rgba(5,6,15,.7); color: var(--zacht); font-size: 1.4rem; cursor: pointer; z-index: 3; }
+.overlay { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; background: rgba(5,6,15,.84); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 4; text-align: center; }
+.overlay.actief { display: flex; }
+.overlay .groot { font-family: var(--font); font-size: clamp(2rem, 10vw, 3rem); font-weight: 800; }
+.overlay .knop { max-width: 340px; }
+.info-paneel { font-family: var(--font); font-size: .82rem; text-align: left; width: 100%; max-width: 360px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+
+/* ---------- testmodus ---------- */
+#test { flex-direction: column; min-height: 100%; padding: max(10px, env(safe-area-inset-top)) 12px 16px; gap: 12px; }
+.testkop { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.testkop h2 { flex: 1; text-align: left; font-size: 1.15rem; min-width: 200px; }
+.testkop .knop { width: auto; min-height: 48px; padding: 8px 16px; font-size: 1rem; }
+.testinst { display: flex; flex-wrap: wrap; gap: 10px; }
+.testinst label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--zacht); text-transform: uppercase; letter-spacing: .08em; flex: 1; min-width: 150px; }
+select { font: inherit; font-size: 1rem; min-height: 48px; border-radius: 12px; border: 2px solid var(--rand); background: var(--paneel); color: var(--tekst); padding: 6px 10px; text-transform: none; letter-spacing: 0; }
+.testtafel { display: flex; gap: 12px; justify-content: center; align-items: stretch; flex-wrap: wrap; }
+.testtel { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.testtel .naam { font-family: var(--font); font-size: .85rem; color: var(--zacht); letter-spacing: .1em; text-transform: uppercase; }
+.frame { width: min(300px, 44vw); aspect-ratio: 9 / 17; border-radius: 26px; border: 3px solid #2a3170; padding: 6px; background: #02030a; box-shadow: 0 0 30px rgba(46,242,255,.08); }
+.frame .tel { width: 100%; height: 100%; border-radius: 20px; }
+.frame .hud { padding-top: 8px; }
+.frame .sc b { font-size: 1.8rem; }
+.frame .status { font-size: .8rem; padding-bottom: 8px; }
+.lucht-strook { width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.lucht-strook canvas { width: 64px; flex: 1; max-height: 520px; }
+.lucht-strook span { font-size: .72rem; color: var(--zacht); text-align: center; letter-spacing: .06em; text-transform: uppercase; }
+.teststats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.teststats div { background: var(--paneel); border: 1px solid var(--rand); border-radius: 12px; padding: 8px 10px; }
+.teststats b { display: block; font-family: var(--font); font-size: 1.15rem; color: var(--cyaan); }
+.teststats span { font-size: .76rem; color: var(--zacht); }
+.testlog { font-family: var(--font); font-size: .78rem; color: var(--zacht); max-height: 160px; overflow: auto; background: #070a20; border: 1px solid var(--rand); border-radius: 12px; padding: 8px 10px; white-space: pre-wrap; }
+@media (max-width: 640px) { .lucht-strook { display: none; } .frame { width: 46vw; } }
+@media (prefers-reduced-motion: reduce) { .luister-golf i, .radio i { animation: none !important; } .sc b.pop { animation: none; } }
+</style>
+</head>
+<body>
+
+<!-- ======================= welkom ======================= -->
+<section class="scherm kolom actief" id="welkom" aria-labelledby="titel">
+  <h1 id="titel">FLUISTER<br><span>PONG</span></h1>
+  <canvas class="logo-veld" id="logo" aria-hidden="true"></canvas>
+  <p style="text-align:center">Pong voor twee telefoons op tafel. Ze praten <b>alleen met geluid</b>, in hoge tonen die je bijna niet hoort. Geen wifi, geen app.</p>
+  <button class="knop" id="naar-check">▶︎ Spelen met twee telefoons</button>
+  <button class="knop m" id="naar-test">Oefenen op dit scherm</button>
+  <div class="kaart">
+    <div class="label">Zo werkt het</div>
+    <ol class="stappen">
+      <li>Open deze pagina op <b>beide</b> telefoons.</li>
+      <li>Leg ze plat op tafel, <b>bovenkanten naar elkaar</b>, 20 tot 60 cm uit elkaar.</li>
+      <li>Zet het volume <b>helemaal open</b>. Geen koptelefoon of bluetooth.</li>
+      <li>De bal vliegt boven uit jouw scherm, "door de lucht", en komt bij de ander binnen.</li>
+    </ol>
+  </div>
+  <div class="tafel" aria-hidden="true">
+    <svg viewBox="0 0 210 120"><rect x="2" y="2" width="206" height="116" rx="14" fill="none" stroke="#262d63" stroke-width="2"/>
+      <rect x="18" y="38" width="62" height="34" rx="6" fill="#0b0f2a" stroke="#2ef2ff" stroke-width="2"/><text x="49" y="60" fill="#2ef2ff" font-size="12" text-anchor="middle" font-family="monospace">A</text>
+      <rect x="130" y="38" width="62" height="34" rx="6" fill="#0b0f2a" stroke="#ff3df2" stroke-width="2"/><text x="161" y="60" fill="#ff3df2" font-size="12" text-anchor="middle" font-family="monospace">B</text>
+      <path d="M84 55 q21 -14 42 0" stroke="#fff36b" stroke-width="2" fill="none" stroke-dasharray="4 4"/><circle cx="105" cy="48" r="4" fill="#fff36b"/>
+      <text x="105" y="100" fill="#9aa3d6" font-size="10" text-anchor="middle" font-family="sans-serif">bovenkanten naar elkaar toe</text></svg>
+  </div>
+</section>
+
+<!-- ======================= geluidscheck ======================= -->
+<section class="scherm kolom" id="check" aria-labelledby="check-titel">
+  <h2 id="check-titel">Geluidscheck</h2>
+  <p class="zacht" style="text-align:center">Doe dit op beide telefoons. Volume helemaal open.</p>
+  <button class="knop" id="mic-aan">🎤 Microfoon aanzetten</button>
+  <p class="klein" id="mic-status" role="status" aria-live="polite"></p>
+  <div class="kaart" id="check-kaart" hidden>
+    <div class="label">Stille band (15–19 kHz) in de microfoon</div>
+    <div class="meter" aria-hidden="true"><i id="meter-i"></i><b id="meter-b"></b></div>
+    <p class="klein zacht" id="meter-tekst" style="margin-top:6px">–</p>
+    <div style="height:12px"></div>
+    <button class="knop m" id="ping">Test: fluister een bericht</button>
+    <div style="height:12px"></div>
+    <div class="vink"><span class="ic wacht" id="v-zelf-ic">○</span><span id="v-zelf">Hoort deze telefoon zichzelf? Druk op de testknop.</span></div>
+    <div class="vink" style="margin-top:6px"><span class="ic wacht" id="v-ander-ic">○</span><span id="v-ander">Andere telefoon: nog niet gehoord. Laat de ander ook op de testknop drukken.</span></div>
+  </div>
+  <button class="knop" id="naar-lobby" disabled>Verder ▶︎</button>
+  <button class="knop stil" data-terug>← Terug</button>
+</section>
+
+<!-- ======================= wie begint ======================= -->
+<section class="scherm kolom" id="lobby" aria-labelledby="lobby-titel">
+  <h2 id="lobby-titel">Klaar om te spelen</h2>
+  <div class="luister-golf" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+  <p style="text-align:center" id="lobby-tekst" role="status" aria-live="polite">Deze telefoon luistert. Begint de ander, dan doe jij vanzelf mee.</p>
+  <button class="knop" id="begin">Ik begin!</button>
+  <div style="width:100%">
+    <div class="label">Tempo</div>
+    <div class="seg" role="group" aria-label="Tempo"><button data-tempo="0" aria-pressed="true">Normaal</button><button data-tempo="0.8" aria-pressed="false">Rustig</button></div>
+  </div>
+  <div style="width:100%">
+    <div class="label">Batje bewegen</div>
+    <div class="seg" role="group" aria-label="Bediening"><button data-bediening="slepen" aria-pressed="true">Duim slepen</button><button data-bediening="kantelen" aria-pressed="false">Telefoon kantelen</button></div>
+  </div>
+  <div style="width:100%">
+    <div class="label">Geluidjes</div>
+    <div class="seg" role="group" aria-label="Geluidjes"><button data-geluid="aan" aria-pressed="true">Aan</button><button data-geluid="uit" aria-pressed="false">Uit</button></div>
+  </div>
+  <button class="knop stil" data-terug>← Terug</button>
+</section>
+
+<!-- ======================= spel (één telefoon) ======================= -->
+<section class="scherm" id="spel" aria-label="Spel">
+  <div class="tel" id="spel-tel" style="flex:1"></div>
+  <button class="sluit" id="stop" aria-label="Spel stoppen">✕</button>
+  <div class="overlay" id="einde" role="dialog" aria-modal="true" aria-labelledby="einde-titel">
+    <div class="groot" id="einde-titel">Jij wint!</div>
+    <div id="einde-stand" style="font-family:var(--font);font-size:1.4rem"></div>
+    <button class="knop" id="opnieuw">Nog een potje</button>
+    <button class="knop stil" id="einde-stop">Stoppen</button>
+  </div>
+  <div class="overlay" id="weg" role="dialog" aria-modal="true" aria-labelledby="weg-titel">
+    <div class="groot" style="font-size:1.6rem" id="weg-titel">Geen contact</div>
+    <p>We horen de andere telefoon niet meer. Staat het volume open, liggen de telefoons niet te ver uit elkaar, en is de pagina daar nog open?</p>
+    <button class="knop" id="weg-door">Blijf proberen</button>
+    <button class="knop stil" id="weg-stop">Stoppen</button>
+  </div>
+  <div class="overlay" id="info" role="dialog" aria-modal="true" aria-labelledby="info-titel">
+    <div class="groot" style="font-size:1.4rem" id="info-titel">Verbinding</div>
+    <div class="info-paneel" id="info-inhoud"></div>
+    <button class="knop stil" id="info-sluit">Sluiten</button>
+  </div>
+</section>
+
+<!-- ======================= testmodus ======================= -->
+<section class="scherm" id="test" aria-labelledby="test-titel">
+  <div class="testkop">
+    <button class="knop stil" data-terug style="width:auto">←</button>
+    <h2 id="test-titel">Testmodus · gesimuleerde lucht</h2>
+    <button class="knop" id="test-start">Nieuw spel</button>
+  </div>
+  <div class="testinst">
+    <label>Kanaal<select id="t-kanaal">
+      <option value="perfect">Perfect (alleen wat ruis)</option>
+      <option value="normaal" selected>Normaal (ruis, galm, af en toe een stoot)</option>
+      <option value="slecht">Slecht (20% pakketten kwijt)</option>
+      <option value="heel">Heel slecht (40% kwijt)</option>
+      <option value="stil">Stilte (niets komt aan)</option></select></label>
+    <label>Telefoon A<select id="t-a"><option value="mens" selected>Jij (slepen of ← →)</option><option value="bot">Computer</option></select></label>
+    <label>Telefoon B<select id="t-b"><option value="bot" selected>Computer</option><option value="mens">Mens (slepen of A / D)</option></select></label>
+  </div>
+  <div class="testtafel">
+    <div class="testtel"><div class="naam">Telefoon A</div><div class="frame"><div class="tel" id="tel-a"></div></div></div>
+    <div class="lucht-strook" aria-hidden="true"><span>lucht</span><canvas id="lucht-cv"></canvas><span>ruis · galm · verlies</span></div>
+    <div class="testtel"><div class="naam">Telefoon B</div><div class="frame"><div class="tel" id="tel-b"></div></div></div>
+  </div>
+  <div class="teststats" id="teststats"></div>
+  <div class="testlog" id="testlog" aria-live="off"></div>
+  <p class="klein zacht">In de testmodus gaat elk bericht echt als geluid (in het geheugen) door een gesimuleerde lucht met ruis, galm en verlies, en de echte ontvanger decodeert het. Telefoon B heeft een andere klok, 44,1 kHz in plaats van 48 kHz en een klokafwijking van 80 ppm.</p>
+</section>
+<script id="kern">
+// ===================================================================================================================
+// KERN — geen DOM. Wordt ook headless getest (test_pong.mjs leest dit blok uit index.html).
+//   1. modem: overgenomen uit playground/index.html (PROTOCOL.md v2), alleen gestroomlijnd voor korte berichten
+//   2. Pong-protocol: 24 bits per bericht
+//   3. Verbinding: zenden in 2 kopieën, eigen echo herkennen, latentie meten, tijd van een pakket terugrekenen
+//   4. PongKern: gedeelde, deterministische spelsimulatie (alleen gebeurtenissen gaan door de lucht)
+//   5. Lucht + VirtueelApparaat + Bot + TestWereld: gesimuleerd kanaal voor de testmodus en de headless tests
+// ===================================================================================================================
+"use strict";
+
+// ---------------------------------------------------------------- 1. modem (uit de Playground)
+const FM = { T: 0.08, stap: 100, M: 16, md: 0.2, maxBytes: 60 };
+const SNELHEID = { langzaam: { T: 0.16 }, normaal: { T: 0.08 }, snel: { T: 0.04 } };
+const BANDEN = {
+  hoorbaar: { basis: 1800, m1: 1200, m1fec: 1000, m2: { langzaam: 4200, normaal: 3800, snel: 4600 }, proef: [700, 1450, 1650, 3550, 4000, 4400, 4800, 5200] },
+  stil: { basis: 16500, m1: 15500, m1fec: 15000, m2: { langzaam: 18800, normaal: 18500, snel: 19100 }, proef: [14600, 15800, 16050, 18200, 18650, 18950, 19300, 19600] } };
+const toonHz = (i, band = "stil") => BANDEN[band].basis + i * FM.stap;
+function crc8(b) { let c = 0; for (const x of b) { c ^= x; for (let i = 0; i < 8; i++) c = c & 0x80 ? ((c << 1) ^ 0x07) & 0xff : (c << 1) & 0xff; } return c; }
+function rng(zaad) { let a = zaad >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(r) { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+// Reed-Solomon RS(15,11) over GF(16) (primitief polynoom x^4+x+1, wortels α^1..α^4): herstelt 2 verkeerde tonen per blok
+const GF = (() => {
+  const exp = new Array(30), log = new Array(16); let x = 1;
+  for (let i = 0; i < 15; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x & 16) x ^= 0x13; }
+  for (let i = 15; i < 30; i++) exp[i] = exp[i - 15];
+  const mul = (a, b) => a && b ? exp[log[a] + log[b]] : 0, div = (a, b) => a ? exp[(log[a] - log[b] + 15) % 15] : 0;
+  return { exp, log, mul, div };
+})();
+const RS_GEN = (() => { let g = [1]; for (let i = 1; i <= 4; i++) { const a = GF.exp[i], r = new Array(g.length + 1).fill(0); g.forEach((c, k) => { r[k] ^= c; r[k + 1] ^= GF.mul(c, a); }); g = r; } return g; })();
+function rsCodeer(msg) {
+  const b = msg.concat([0, 0, 0, 0]);
+  for (let i = 0; i < 11; i++) { const c = b[i]; if (c) for (let j = 1; j < 5; j++) b[i + j] ^= GF.mul(RS_GEN[j], c); }
+  return msg.concat(b.slice(11));
+}
+function rsDecodeer(r) {
+  const S = [1, 2, 3, 4].map(j => r.reduce((s, c) => GF.mul(s, GF.exp[j]) ^ c, 0));
+  if (S.every(s => s === 0)) return { data: r.slice(0, 11), fouten: 0 };
+  let C = [1], B = [1], L = 0, m = 1, b = 1;
+  for (let n = 0; n < 4; n++) {
+    let d = S[n]; for (let i = 1; i <= L; i++) d ^= GF.mul(C[i] || 0, S[n - i]);
+    if (d === 0) { m++; continue; }
+    const coef = GF.div(d, b), T = C.slice(), N = Math.max(C.length, B.length + m);
+    while (C.length < N) C.push(0);
+    B.forEach((v, i) => { C[i + m] ^= GF.mul(coef, v); });
+    if (2 * L <= n) { L = n + 1 - L; B = T; b = d; m = 1; } else m++;
+  }
+  const ev = (p, x) => p.reduce((s, c, i) => s ^ GF.mul(c, i ? GF.exp[(GF.log[x] * i) % 15] : 1), 0);
+  const pos = []; for (let p = 0; p < 15; p++) if (ev(C, GF.exp[(15 - p) % 15]) === 0) pos.push(p);
+  if (pos.length !== L || L > 2) return null;
+  const Om = [0, 0, 0, 0]; for (let i = 0; i < 4; i++) for (let j = 0; j <= i; j++) Om[i] ^= GF.mul(S[j], C[i - j] || 0);
+  const dC = C.map((c, i) => i % 2 ? c : 0).slice(1);
+  const uit = r.slice();
+  for (const p of pos) { const xi = GF.exp[(15 - p) % 15], e = GF.div(ev(Om, xi), ev(dC, xi)); uit[14 - p] ^= e; }
+  const S2 = [1, 2, 3, 4].map(j => uit.reduce((s, c) => GF.mul(s, GF.exp[j]) ^ c, 0));
+  return S2.every(s => s === 0) ? { data: uit.slice(0, 11), fouten: L } : null;
+}
+function rsPakket(sym) { const s = sym.slice(); while (s.length % 11) s.push(0); const uit = []; for (let i = 0; i < s.length; i += 11) uit.push(...rsCodeer(s.slice(i, i + 11))); return uit; }
+function goertzel(x, s, n, f, fs) { const k = 2 * Math.cos(2 * Math.PI * f / fs); let s1 = 0, s2 = 0; for (let i = 0; i < n; i++) { const v = x[s + i] + k * s1 - s2; s2 = s1; s1 = v; } return s1 * s1 + s2 * s2 - k * s1 * s2; }
+// pakket = [L, bytes…, CRC-8] → nibbles (PROTOCOL.md); bytes i.p.v. tekst (Pong-berichten zijn binair)
+function pakketSymbolen(bytes) { const p = Array.from(bytes).slice(0, FM.maxBytes), f = [p.length, ...p]; f.push(crc8(f)); return f.flatMap(b => [b >> 4, b & 15]); }
+// het hele pakket als lijst [frequentie, duur]; de zender is fase-continu (één oscillator die van toon wisselt)
+function pakketTonen(bytes, band = "stil", snelheid = "normaal", fec = true) {
+  const B = BANDEN[band], T = SNELHEID[snelheid].T, s0 = pakketSymbolen(bytes), sym = fec ? rsPakket(s0) : s0;
+  return [[fec ? B.m1fec : B.m1, FM.md], [B.m2[snelheid], FM.md], ...sym.map(s => [toonHz(s, band), T])];
+}
+const tonenDuur = tonen => tonen.reduce((s, [, d]) => s + d, 0);
+// geluid in het geheugen (testmodus en tests): fase-continu, 10 ms in/uit, optioneel galm zoals de Playground-zelftest
+function synthTonen(tonen, fs, amp = 0.5, o = {}) {
+  const m = Math.round(tonenDuur(tonen) * fs), n = m + (o.galm ? Math.round(0.05 * fs) : 0), x = new Float32Array(n);
+  let fase = 0, t = 0, i = 0;
+  for (const [f, d] of tonen) { t += d; const eind = Math.min(m, Math.round(t * fs)), w = 2 * Math.PI * f / fs; for (; i < eind; i++) { x[i] = Math.sin(fase); fase += w; } fase %= 2 * Math.PI; }
+  const ram = Math.round(0.01 * fs); for (let j = 0; j < m; j++) x[j] *= amp * Math.min(1, j / ram, (m - j) / ram);
+  if (o.galm) { const d1 = Math.round(0.012 * fs), d2 = Math.round(0.031 * fs); for (let j = n - 1; j >= d2; j--) x[j] += 0.5 * x[j - d1] + 0.25 * x[j - d2]; }
+  return x;
+}
+// Ontvanger: letterlijk de Playground-ontvanger (zoeken op markeertonen, fijnafstemming, RS, CRC, T/2-herpogingen).
+// Gestroomlijnd: één band, alleen de gebruikte snelheid(en) zoeken (minder rekenwerk op telefoons), en het bericht geeft
+// de ruwe bytes en de sample-index van het pakketeinde terug (voor het terugrekenen van het raakmoment).
+class Ontvanger {
+  constructor(fs, bijBericht, band = "stil", modi = ["normaal"]) {
+    Object.assign(this, { fs, bijBericht, band, modi, B: BANDEN[band], N: Math.round(fs * 30), abs: 0, vanaf: 0, staat: "zoek", hop: Math.round(0.005 * fs), win: Math.round(0.04 * fs), spoor: [] });
+    this.ring = new Float32Array(this.N); this.reset();
+  }
+  reset() { this.fase = 0; this.n1 = 0; this.n2 = 0; this.laatste2 = 0; this.gat = 0; this.nfec = 0; }
+  duw(blok) { for (let i = 0; i < blok.length; i++) this.ring[(this.abs + i) % this.N] = blok[i]; this.abs += blok.length; }
+  haal(a, n) { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = this.ring[(a + i) % this.N]; return o; }
+  verwerk() {
+    if (this.abs - this.vanaf > this.N - this.fs) { this.vanaf = this.abs - this.N + this.fs; this.staat = "zoek"; this.pogingen = null; this.reset(); }
+    if (this.staat === "zoek") this.zoek(); else this.lees();
+  }
+  zoek() {
+    const nodig = 0.12 * this.fs / this.hop, drempel = 0.5, eind = this.abs - this.win;
+    if (eind <= this.vanaf) return;
+    const x = this.haal(this.vanaf, eind - this.vanaf + this.win);
+    const proef = this.B.proef, sterkte = (s, f) => {
+      const p = goertzel(x, s, this.win, f, this.fs), vloer = proef.map(q => goertzel(x, s, this.win, q, this.fs)).sort((a, b) => a - b)[3];
+      return p / (p + 20 * vloer + 1e-12);
+    };
+    const modi = this.modi;
+    let s = 0;
+    for (; s + this.win <= x.length; s += this.hop) {
+      const r1n = sterkte(s, this.B.m1), r1f = sterkte(s, this.B.m1fec), r1 = Math.max(r1n, r1f), r2s = modi.map(m => sterkte(s, this.B.m2[m])), mi = r2s.indexOf(Math.max(...r2s));
+      const r2 = this.fase === 1 ? r2s[modi.indexOf(this.modus)] : r2s[mi];
+      const t = this.vanaf + s; this.spoor.push([t, r1, r2]);
+      if (this.fase === 0) { if (r2 > drempel && r2 > r1 && this.n1 >= nodig) { this.fase = 1; this.n2 = 1; this.laatste2 = this.eerste2 = t; this.modus = modi[mi]; } else if (r1 > drempel) { this.n1++; this.gat = 0; this.nfec += r1f > r1n ? 1 : -1; } else if (++this.gat > 6) this.n1 = 0; }
+      else if (r2 > drempel) { this.n2++; this.laatste2 = t; }
+      else if (this.n2 >= nodig) { this.staat = "data"; this.pogingen = null; this.afgestemd = null; this.T = SNELHEID[this.modus].T; this.pakketModus = this.modus; this.fec = this.nfec > 0;
+        this.start = this.eerste2 + Math.round(0.5 * this.win + FM.md * this.fs); this.reset(); this.vanaf = this.start; break; }
+      else if (r1 > drempel) { this.fase = 0; this.n2 = 0; this.n1++; }
+      else { this.reset(); }
+    }
+    if (this.staat === "zoek") this.vanaf += s;
+    if (this.spoor.length > 2000) this.spoor.splice(0, this.spoor.length - 2000);
+  }
+  symbool(i, start = this.start) {
+    const Ts = this.T * this.fs, a = Math.round(start + i * Ts + 0.2 * Ts), n = Math.round(0.6 * Ts), x = this.haal(a, n);
+    const p = Array.from({ length: FM.M }, (_, k) => goertzel(x, 0, n, toonHz(k, this.band), this.fs)), best = p.indexOf(Math.max(...p));
+    const tweede = Math.max(...p.filter((_, k) => k !== best)); return [best, tweede > 0 ? p[best] / tweede : 99];
+  }
+  zuiverheid(start, i) {
+    const Ts = this.T * this.fs, n = Math.round(0.6 * Ts), x = this.haal(Math.round(start + i * Ts + 0.2 * Ts), n);
+    const p = Array.from({ length: FM.M }, (_, k) => goertzel(x, 0, n, toonHz(k, this.band), this.fs)), t = p.reduce((a, b) => a + b, 0);
+    return t > 0 ? Math.max(...p) / t : 0;
+  }
+  poging(s0) {
+    const Ts = this.T * this.fs, ruim = Math.floor(0.45 * Ts), stapje = Math.max(1, Math.round(0.001 * this.fs));
+    const binnen = (s, n) => this.abs >= s + n * Ts + this.win + 0.05 * this.fs;
+    if (!binnen(s0 + ruim, 8)) return null;
+    if (this.afgestemd && this.afgestemd[0] === s0) return this.leesVanaf(this.afgestemd[1]);
+    let beste = -1, start = s0;
+    const probeer = d => { if (d < -ruim || d > ruim) return; let sc = 0; for (let i = 0; i < 8; i++) sc += this.zuiverheid(s0 + d, i); if (sc > beste) { beste = sc; start = s0 + d; } };
+    for (let d = -ruim; d <= ruim; d += 4 * stapje) probeer(d);
+    const grof = start - s0;
+    for (let d = grof - 3 * stapje; d <= grof + 3 * stapje; d += stapje) if (d !== grof) probeer(d);
+    this.afgestemd = [s0, start];
+    return this.leesVanaf(start);
+  }
+  leesVanaf(start) {
+    const Ts = this.T * this.fs, binnen = (s, n) => this.abs >= s + n * Ts + this.win + 0.05 * this.fs;
+    let sym = [], zeker = [], nsym, gecorrigeerd = 0, rsMislukt = 0;
+    if (this.fec) {
+      if (!binnen(start, 15)) return null;
+      const blok = i0 => Array.from({ length: 15 }, (_, i) => this.symbool(i0 + i, start));
+      const b0 = blok(0), d0 = rsDecodeer(b0.map(x => x[0])), eerste = d0 ? d0.data : b0.slice(0, 11).map(x => x[0]);
+      const len = eerste[0] * 16 + eerste[1];
+      if (len > FM.maxBytes) return { weg: true };
+      const D = 2 * (len + 2), nblok = Math.ceil(D / 11); nsym = 15 * nblok;
+      if (!binnen(start, nsym)) return null;
+      for (let k = 0; k < nblok; k++) {
+        const b = blok(15 * k), d = rsDecodeer(b.map(x => x[0]));
+        if (d) gecorrigeerd += d.fouten; else rsMislukt++;
+        sym.push(...(d ? d.data : b.slice(0, 11).map(x => x[0]))); zeker.push(...b.map(x => x[1]));
+      }
+      sym = sym.slice(0, D);
+    } else {
+      const [h, c1] = this.symbool(0, start), [l, c2] = this.symbool(1, start), len = h * 16 + l; nsym = 2 * (len + 2);
+      if (len > FM.maxBytes) return { weg: true };
+      if (!binnen(start, nsym)) return null;
+      zeker = [c1, c2];
+      for (let i = 0; i < nsym; i++) { const [v, c] = this.symbool(i, start); sym.push(v); zeker.push(c); }
+    }
+    const bytes = []; for (let i = 0; i < sym.length; i += 2) bytes.push(sym[i] * 16 + sym[i + 1]);
+    const ok = crc8(bytes.slice(0, -1)) === bytes[bytes.length - 1];
+    const einde = Math.round(start + nsym * Ts);
+    return { einde, bericht: { bytes: bytes.slice(1, -1), ok, einde, zekerheid: Math.min(...zeker), symbolen: nsym, snelheid: this.pakketModus, T: this.T, fec: !!this.fec, gecorrigeerd, rsMislukt } };
+  }
+  lees() {
+    if (!this.pogingen) { const Ts = this.T * this.fs; this.pogingen = [0, -0.5, 0.5].map(v => Math.round(this.start + v * Ts)); this.mislukt = null; }
+    while (this.pogingen.length) {
+      const r = this.poging(this.pogingen[0]);
+      if (r === null) return;
+      this.pogingen.shift();
+      if (r.weg) continue;
+      if (r.bericht.ok) { this.pogingen = null; this.staat = "zoek"; this.vanaf = r.einde; this.bijBericht(r.bericht); return; }
+      this.mislukt = this.mislukt || r;
+    }
+    this.pogingen = null; this.staat = "zoek"; this.vanaf = this.mislukt ? this.mislukt.einde : this.start;
+    if (this.mislukt) this.bijBericht(this.mislukt.bericht);
+  }
+}
+
+// ---------------------------------------------------------------- 2. Pong-protocol: 24 bits = 3 bytes per bericht
+// Met lengtebyte en CRC-8 zijn dat 5 bytes = 10 tonen → aangevuld tot 11 → precies één RS(15,11)-blok van 15 tonen.
+// Kop (10 bits): soort 2 · rol 1 (A=0, B=1) · sessie 2 · volgnummer 4 · kopie 1 (eerste/tweede uitzending)
+// SLAG     (14): balX 7 (0..127) · raakpunt op het batje 5 (0..31) · pariteit stand A 1 · pariteit stand B 1
+// SERVICE  (14): stand A 4 · stand B 4 · serveerplek 4 · reden 1 (0 = na een punt, 1 = bal kwijt) · 0
+// NIEUW    (14): token 8 (willekeurig) · tempo 4 (baltijd = 3,5 s + 0,1 s × tempo) · 00
+// PING     (14): token 14 (geluidscheck)
+const SOORT = { SLAG: 0, SERVICE: 1, NIEUW: 2, PING: 3 };
+const KOP = [["soort", 2], ["rol", 1], ["sessie", 2], ["volg", 4], ["kopie", 1]];
+const VELDEN = [[["balX", 7], ["raak", 5], ["parA", 1], ["parB", 1]], [["scoreA", 4], ["scoreB", 4], ["serveX", 4], ["reden", 1], ["vrij", 1]],
+  [["token", 8], ["tempo", 4], ["vrij", 2]], [["token", 14]]];
+function codeerBericht(m) {
+  let v = 0;
+  for (const [naam, n] of KOP.concat(VELDEN[m.soort])) {
+    const w = naam === "rol" ? (m.rol === "B" ? 1 : 0) : (m[naam] ?? 0);
+    if (!Number.isInteger(w) || w < 0 || w >= 2 ** n) throw new Error(`veld ${naam} = ${w} past niet in ${n} bits`);
+    v = v * 2 ** n + w;
+  }
+  return [v >>> 16 & 255, v >>> 8 & 255, v & 255];
+}
+function decodeerBericht(bytes) {
+  if (!bytes || bytes.length !== 3) return null;
+  let v = bytes[0] << 16 | bytes[1] << 8 | bytes[2], over = 24;
+  const lees = n => { over -= n; return Math.floor(v / 2 ** over) % 2 ** n; };
+  const m = {};
+  for (const [naam, n] of KOP) m[naam] = lees(n);
+  m.rol = m.rol ? "B" : "A";
+  for (const [naam, n] of VELDEN[m.soort]) m[naam] = lees(n);
+  if (m.vrij) return null;                                     // ongebruikte bits moeten 0 zijn: extra foutcontrole
+  delete m.vrij;
+  return m;
+}
+
+// ---------------------------------------------------------------- spelconstanten, afgeleid van de gemeten pakketduur
+const PAKKET = (() => { const t = pakketTonen(codeerBericht({ soort: 0 })); return { tonen: t.length - 2, duur: tonenDuur(t) }; })();
+const PONG = {
+  P: PAKKET.duur,      // geluidsduur van één bericht (s): 2 markeertonen × 0,2 s + 15 tonen × 0,08 s = 1,6 s
+  LEAD: 0.12,          // tijd tussen raakmoment en begin van het geluid (planning)
+  GAP: 0.15,           // stilte tussen kopie 1 en kopie 2
+  DEC: 0.45,           // schatting: decodeertijd na het pakketeinde + audiovertraging in/uit (wordt gemeten, zie Verbinding)
+  MARGE: 0.3,          // extra marge voordat de bal bij de ontvanger in beeld komt
+  FVIS: 0.42,          // deel van de baan dat op elk scherm zichtbaar is (de rest is 'de lucht' tussen de telefoons)
+  TC0: 3.5, TCSTAP: 0.1,
+  DOEL: 7,             // eerste bij 7 wint
+  BAT: 0.13,           // halve batbreedte (fractie van de veldbreedte)
+  BALR: 0.03,          // straal van de bal (fractie van de veldbreedte)
+  VXMAX: 0.45,         // zijwaartse snelheid bij raken op de rand (veldbreedtes per s)
+  RESP: 7.5,           // na mijn slag: zo lang (na aankomst bij de ander) wachten op een antwoord, dan 'kwijt'
+  BEXTRA: 5,           // telefoon B wacht een overtocht + dit langer dan A, zodat ze nooit tegelijk 'kwijt' zenden
+                       // (B's wachttijd telt vanaf B's eigen slag, die een overtocht vóór die van A ligt)
+  SERVEWACHT: 1.4,     // na een gemiste bal: pauze voor de nieuwe service
+  LAATMARGE: 0.25,     // komt een bericht later dan dit binnen, dan schuift de bal op het scherm van de ontvanger op
+};
+const tcVanTempo = k => Math.round((PONG.TC0 + PONG.TCSTAP * k) * 1000) / 1000;
+// baltijd (s per overtocht, batje tot batje): de bal moet pas bij de ontvanger in beeld komen als het bericht er is
+function kiesTempo(dec = PONG.DEC, rustig = 0) {
+  const nodig = (PONG.LEAD + PONG.P + dec + PONG.MARGE) / (1 - PONG.FVIS);        // eerste kopie binnen vóór de bal in beeld komt
+  const halfduplex = PONG.LEAD + 2 * PONG.P + PONG.GAP + 0.5;                     // beide kopieën klaar vóór de ander kan slaan
+  const tc = Math.max(nodig, halfduplex) + rustig;
+  return Math.max(0, Math.min(15, Math.ceil((tc - PONG.TC0) / PONG.TCSTAP - 1e-9)));
+}
+const vouw = x => { const y = ((x % 2) + 2) % 2; return y > 1 ? 2 - y : y; };          // weerkaatsen tegen de zijwanden
+const SERVEVX = [-0.55, 0.35, -0.2, 0.6, -0.4, 0.2, -0.65, 0.45];
+const raakNaarVx = q => (q * 2 / 31 - 1) * PONG.VXMAX;
+const ander = r => r === "A" ? "B" : "A";
+const hexB = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+const mediaan = a => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
+
+// ---------------------------------------------------------------- 3. Verbinding (zenden, ontvangen, echo, latentie)
+class Verbinding {
+  // o: { fs, nu() (lokale klok in s), plan(tonen, tLokaal) (geluid inplannen), latStart }
+  constructor(o) {
+    this.o = o; this.fs = o.fs;
+    this.ont = new Ontvanger(o.fs, b => this.opBericht(b), "stil", ["normaal"]);
+    this.klok = []; this.verstuurd = []; this.latMetingen = []; this.toonGehoord = null; this.latCorr = o.latStart ?? 0.08; this.zendtTot = -1e9;
+    this.stats = { verzonden: 0, ontvangen: 0, kapot: 0, echo: 0, duur: [], naEinde: [] };
+    this.bijBericht = null; this.bijEcho = null; this.bijKapot = null;
+  }
+  // een blok microfoonsamples; tLaatste = lokale tijd waarop het laatste sample binnen was (callbacktijd)
+  duw(blok, tLaatste) {
+    this.ont.duw(blok);
+    this.klok.push(tLaatste - this.ont.abs / this.fs); if (this.klok.length > 150) this.klok.shift();
+    this.ont.verwerk();
+    // carrier sense op energie: klinkt er een Fluister-toon (ook als de ontvanger het pakket zelf niet te pakken kreeg)?
+    const n = Math.min(blok.length, Math.round(0.02 * this.fs)), s = blok.length - n, B = BANDEN.stil;
+    let piek = 0; for (const f of [B.m1fec, B.m2.normaal, ...Array.from({ length: 16 }, (_, k) => toonHz(k))]) piek = Math.max(piek, goertzel(blok, s, n, f, this.fs));
+    const vloer = B.proef.map(f => goertzel(blok, s, n, f, this.fs)).sort((a, b) => a - b)[3];
+    if (piek / (piek + 20 * vloer + 1e-12) > 0.6) this.toonGehoord = tLaatste;
+  }
+  // sample-index → lokale tijd. Callbacks komen altijd ná de opname, dus het minimum van (t − idx/fs) is de beste schatting.
+  tijdVanIdx(idx) { return idx / this.fs + (this.klok.length ? Math.min(...this.klok) : this.o.nu() - this.ont.abs / this.fs); }
+  verstuur(m, tStart, kopieen = 2) {
+    for (let k = 0; k < kopieen; k++) {
+      const bytes = codeerBericht({ ...m, kopie: k }), tonen = pakketTonen(bytes), t = tStart + k * (PONG.P + PONG.GAP);
+      this.o.plan(tonen, t);
+      this.verstuurd.push({ hex: hexB(bytes), tStart: t, tEind: t + PONG.P, m: { ...m, kopie: k } }); this.stats.verzonden++;
+    }
+    this.zendtTot = Math.max(this.zendtTot, tStart + kopieen * PONG.P + (kopieen - 1) * PONG.GAP);
+    const grens = this.o.nu() - 20; this.verstuurd = this.verstuurd.filter(v => v.tEind > grens);
+  }
+  opBericht(b) {
+    const nu = this.o.nu();
+    if (!b.ok || b.bytes.length !== 3) { this.stats.kapot++; this.bijKapot && this.bijKapot(b); return; }
+    const tE = this.tijdVanIdx(b.einde), h = hexB(b.bytes);
+    // eigen echo: de microfoon hoort de eigen luidspreker. Herkend aan inhoud + tijd (werkt ook als beide zich 'A' wanen)
+    const eigen = this.verstuurd.find(v => v.hex === h && Math.abs(tE - v.tEind) < 1.5);
+    if (eigen) {
+      const lat = tE - eigen.tEind; this.latMetingen.push(lat); if (this.latMetingen.length > 9) this.latMetingen.shift();
+      this.latCorr = Math.max(0, Math.min(0.6, mediaan(this.latMetingen)));
+      this.stats.echo++; this.stats.duur.push(nu - eigen.tStart); this.stats.naEinde.push(nu - eigen.tEind);
+      if (this.stats.duur.length > 50) { this.stats.duur.shift(); this.stats.naEinde.shift(); }
+      this.bijEcho && this.bijEcho({ lat, duur: nu - eigen.tStart, naEinde: nu - eigen.tEind, m: eigen.m });
+      return;
+    }
+    const m = decodeerBericht(b.bytes);
+    if (!m) { this.stats.kapot++; return; }
+    this.stats.ontvangen++;
+    this.bijBericht && this.bijBericht(m, tE - this.latCorr, { zekerheid: b.zekerheid, gecorrigeerd: b.gecorrigeerd, nu });
+  }
+  zendt(nu) { return nu < this.zendtTot; }
+  hoort() { const s = this.ont.spoor[this.ont.spoor.length - 1]; return this.ont.staat === "data" || !!(s && Math.max(s[1], s[2]) > 0.5) || (this.toonGehoord != null && this.o.nu() - this.toonGehoord < 0.3); }
+  bezet(nu) { return this.zendt(nu + 0.1) || this.hoort(); }
+  // gemeten duur van één bericht: van het begin van het geluid tot het moment dat de eigen ontvanger het heeft gedecodeerd
+  gemetenDuur() { return mediaan(this.stats.duur); }
+}
+
+// ---------------------------------------------------------------- 4. spelkern (deterministisch, gedeeld)
+// Globale baan: x 0..1 zoals telefoon A het ziet, y 0 = batlijn van A, 1 = batlijn van B. De bal loopt met constante
+// snelheid 1/Tc in y; x(t) = vouw(x0 + vx·(t − t0)). Beide telefoons rekenen dat zelf uit; alleen het begin
+// (wie, x0, raakpunt → vx, en het raakmoment) gaat door de lucht. Het raakmoment rekent de ontvanger terug uit het
+// einde van het pakket: t_raak = t_einde − (LEAD + (kopie+1)·P + kopie·GAP).
+class PongKern {
+  // o: { nu(), zend(m, tStart), bezet(), gebeurtenis(naam, data), rnd() }
+  constructor(o) {
+    this.o = o; this.rnd = o.rnd || Math.random;
+    Object.assign(this, { fase: "lobby", rol: null, sessie: 0, Tc: tcVanTempo(8), tempo: 8, score: { A: 0, B: 0 }, bal: null, volg: 0, rang: 0, laatsteRol: null,
+      deadline: null, kwijtReeks: 0, token: null, nieuwToken: null, herhaalOp: null, batL: 0.5, slagen: 0, rally: 0, gehoord: false });
+  }
+  e(naam, d = {}) { this.o.gebeurtenis && this.o.gebeurtenis(naam, d); }
+  xOp(b, t) { return vouw(b.x0 + b.vx * (t - b.t0)); }
+  yOp(b, t) { const s = (t - b.t0) / this.Tc; return b.van === "A" ? s : 1 - s; }
+  // eigen schermcoördinaten: x 0..1 van links naar rechts, y 0 = eigen batlijn, 1 = batlijn van de ander
+  lokaal(t, b = this.bal) { if (!b) return null; const x = this.xOp(b, t), y = this.yOp(b, t); return this.rol === "B" ? { x: 1 - x, y: 1 - y } : { x, y }; }
+  naarGlobaalX(xL) { return this.rol === "B" ? 1 - xL : xL; }
+  volgende(rang) { this.volg = (this.volg + 1) % 16; this.rang = rang; this.laatsteRol = this.rol; }
+  // na herhaalde 'kwijt' een oplopende willekeurige extra wachttijd (backoff): verkleint de kans dat twee telefoons die
+  // elkaar niet horen (verborgen zender) toch tegelijk zenden
+  zetDeadline(tRaak) { this.deadline = tRaak + this.Tc + PONG.RESP + (this.rol === "B" ? this.Tc + PONG.BEXTRA : 0) + this.rnd() * (1.5 + Math.min(8, 2.5 * this.kwijtReeks)); }
+  basis() { return { rol: this.rol, sessie: this.sessie, volg: this.volg }; }
+
+  // deze telefoon begint een nieuw spel en wordt A
+  begin(nu, o = {}) {
+    this.rol = "A"; this.sessie = Math.floor(this.rnd() * 4); this.token = Math.floor(this.rnd() * 256); this.nieuwToken = this.token;
+    this.tempo = o.tempo ?? kiesTempo(o.dec, o.rustig || 0); this.Tc = tcVanTempo(this.tempo);
+    this.score = { A: 0, B: 0 }; this.volg = 0; this.rang = 3; this.laatsteRol = "A"; this.fase = "spel"; this.kwijtReeks = 0; this.herhaalOp = null; this.slagen = 0; this.rally = 0; this.gehoord = false;
+    this.bal = { van: "A", t0: nu, x0: 0.5, vx: SERVEVX[this.token % 8] * PONG.VXMAX, soort: "service" };
+    this.o.zend({ soort: SOORT.NIEUW, ...this.basis(), token: this.token, tempo: this.tempo }, nu + PONG.LEAD);
+    this.zetDeadline(nu); this.e("gestart", { rol: "A", Tc: this.Tc, tRaak: nu });
+  }
+  tik(nu, batL) {
+    if (batL != null) this.batL = batL;
+    if (this.fase === "spel" && this.bal && this.bal.van !== this.rol && !this.bal.gemist && nu >= this.bal.t0 + this.Tc) this.slaOfMis(nu, this.bal.t0 + this.Tc);
+    if (this.fase === "punt" && nu >= this.serveOp) this.serveer(nu, "punt");
+    if (this.fase === "einde" && this.herhaalOp != null && nu >= this.herhaalOp) {
+      if (this.o.bezet()) this.herhaalOp = nu + 0.5; else { this.herhaalOp = null; this.zendStand(nu + PONG.LEAD, 0); this.e("eindstandHerhaald"); }
+    }
+    if (this.fase === "spel" && this.deadline != null && nu > this.deadline) {
+      if (this.o.bezet()) this.deadline = nu + 0.6 + this.rnd() * 0.6;            // kanaal bezet: even wachten (geen botsing)
+      else if (this.rol === "A" && this.token != null && !this.gehoord) {               // NIEUW is nooit aangekomen: opnieuw
+        this.kwijtReeks++; this.e("kwijt", { reeks: this.kwijtReeks, nieuw: true });
+        this.bal = { van: "A", t0: nu, x0: 0.5, vx: SERVEVX[this.token % 8] * PONG.VXMAX, soort: "service" };
+        this.o.zend({ soort: SOORT.NIEUW, rol: "A", sessie: this.sessie, volg: 0, token: this.token, tempo: this.tempo }, nu + PONG.LEAD);
+        this.zetDeadline(nu); this.e("service", { door: "ik", reden: "kwijt", tRaak: nu, volg: 0 });
+      }
+      else { this.kwijtReeks++; this.e("kwijt", { reeks: this.kwijtReeks }); this.serveer(nu, "kwijt"); }
+    }
+  }
+  slaOfMis(nu, tAan) {
+    const xb = this.xOp(this.bal, tAan), xp = this.naarGlobaalX(this.batL), bereik = PONG.BAT + PONG.BALR;
+    if (Math.abs(xb - xp) <= bereik) {
+      const o = Math.max(-1, Math.min(1, (xb - xp) / bereik)), raak = Math.round((o + 1) / 2 * 31), balX = Math.round(xb * 127);
+      const tStart = Math.max(tAan + PONG.LEAD, nu + 0.03), tRaak = tStart - PONG.LEAD;
+      this.volgende(1); this.slagen++; this.rally++;
+      this.bal = { van: this.rol, t0: tRaak, x0: balX / 127, vx: raakNaarVx(raak), soort: "slag" };   // zelf ook gekwantiseerd rekenen
+      this.o.zend({ soort: SOORT.SLAG, ...this.basis(), balX, raak, parA: this.score.A & 1, parB: this.score.B & 1 }, tStart);
+      this.zetDeadline(tRaak); this.e("raak", { raak, x: xb, tRaak, volg: this.volg });
+    } else {
+      this.bal.gemist = true; const tegen = ander(this.rol); this.score[tegen]++; this.deadline = null; this.rally = 0;
+      this.e("mis", { score: { ...this.score } });
+      if (this.score[tegen] >= PONG.DOEL) { this.fase = "einde"; this.zendStand(nu + PONG.LEAD, 0); this.e("einde", { gewonnen: false, score: { ...this.score } }); }
+      else { this.fase = "punt"; this.serveOp = nu + PONG.SERVEWACHT; }
+    }
+  }
+  serveer(nu, reden) {
+    const serveX = Math.round(Math.max(0, Math.min(1, this.naarGlobaalX(this.batL))) * 15);
+    this.volgende(2); this.rally = 0;
+    this.bal = { van: this.rol, t0: nu, x0: serveX / 15, vx: SERVEVX[this.volg % 8] * PONG.VXMAX, soort: "service" };
+    this.fase = "spel";
+    this.o.zend({ soort: SOORT.SERVICE, ...this.basis(), scoreA: this.score.A, scoreB: this.score.B, serveX, reden: reden === "kwijt" ? 1 : 0 }, nu + PONG.LEAD);
+    this.zetDeadline(nu); this.e("service", { door: "ik", reden, tRaak: nu, volg: this.volg });
+  }
+  zendStand(tStart, reden) {
+    this.volgende(2);
+    this.o.zend({ soort: SOORT.SERVICE, ...this.basis(), scoreA: Math.min(15, this.score.A), scoreB: Math.min(15, this.score.B), serveX: 0, reden }, tStart);
+  }
+  // bal van de ander: verschijnt op het berekende moment; te laat binnen → schuift op zodat je nog kunt reageren
+  zetBal(b, tRaak, nu) {
+    const tIn = (1 - PONG.FVIS) * this.Tc; let t0 = tRaak, laat = false;
+    if (nu > tRaak + tIn + PONG.LAATMARGE) { t0 = nu - tIn; laat = true; }
+    this.bal = { ...b, t0, laat, tRaakBerekend: tRaak };
+  }
+  ontvang(m, tEind, nu) {
+    const tRaak = tEind - (PONG.LEAD + (m.kopie + 1) * PONG.P + m.kopie * PONG.GAP);
+    if (m.soort === SOORT.PING) { this.e("ping", { m }); return "ping"; }
+    if (m.soort === SOORT.NIEUW) return this.ontvangNieuw(m, tRaak, nu);
+    if (this.fase === "lobby" || m.sessie !== this.sessie) { this.e("vreemd", { m }); return "vreemd"; }
+    const d = (m.volg - this.volg + 16) % 16, rang = m.soort === SOORT.SLAG ? 1 : 2;
+    const nieuwer = (d >= 1 && d <= 8) || (d === 0 && (rang > this.rang || (rang === this.rang && m.rol === "A" && this.laatsteRol === "B")));
+    if (!nieuwer) return "oud";                                                    // dubbel (tweede kopie) of verouderd
+    this.volg = m.volg; this.rang = rang; this.laatsteRol = m.rol;
+    if (m.rol === this.rol) { this.rol = ander(this.rol); this.e("rolwissel", { rol: this.rol }); }   // beide dachten A te zijn
+    this.kwijtReeks = 0; this.deadline = null; this.gehoord = true;
+    if (m.soort === SOORT.SLAG) {
+      if (this.fase === "einde") { this.herhaalOp = Math.max(nu, tEind + (m.kopie ? 0 : PONG.P + PONG.GAP)) + 0.4; return "einde"; }
+      // pariteit van de stand: een gemiste puntmelding wordt zo hersteld
+      if ((this.score.A & 1) !== m.parA) { this.score.A++; this.e("standHersteld", { score: { ...this.score } }); }
+      if ((this.score.B & 1) !== m.parB) { this.score.B++; this.e("standHersteld", { score: { ...this.score } }); }
+      this.zetBal({ van: m.rol, x0: m.balX / 127, vx: raakNaarVx(m.raak), soort: "slag" }, tRaak, nu);
+      this.fase = "spel"; this.rally++; this.e("tegenRaak", { laat: this.bal.laat, tRaak, volg: m.volg, kopie: m.kopie });
+      if (this.score.A >= PONG.DOEL || this.score.B >= PONG.DOEL) this.naarEinde();
+      return "slag";
+    }
+    // SERVICE: stand samenvoegen (standen lopen alleen op, dus het maximum is veilig)
+    const voor = { ...this.score };
+    this.score.A = Math.max(this.score.A, m.scoreA); this.score.B = Math.max(this.score.B, m.scoreB);
+    const ikVerder = this.score.A > m.scoreA || this.score.B > m.scoreB;
+    if (this.score.A !== voor.A || this.score.B !== voor.B) this.e("punt", { score: { ...this.score }, voorMij: this.score[this.rol] > voor[this.rol] });
+    if (this.score.A >= PONG.DOEL || this.score.B >= PONG.DOEL) {
+      this.naarEinde();
+      if (ikVerder) this.herhaalOp = Math.max(nu, tEind + (m.kopie ? 0 : PONG.P + PONG.GAP)) + 0.4;   // de ander mist de eindstand
+      return "einde";
+    }
+    this.rally = 0;
+    this.zetBal({ van: m.rol, x0: m.serveX / 15, vx: SERVEVX[m.volg % 8] * PONG.VXMAX, soort: "service" }, tRaak, nu);
+    this.fase = "spel"; this.e("service", { door: "ander", reden: m.reden ? "kwijt" : "punt", tRaak, volg: m.volg, kopie: m.kopie, laat: this.bal.laat });
+    return "service";
+  }
+  naarEinde() {
+    if (this.fase === "einde") return;
+    this.fase = "einde"; this.deadline = null; if (this.bal) this.bal.weg = true;
+    this.e("einde", { gewonnen: this.score[this.rol] >= PONG.DOEL, score: { ...this.score } });
+  }
+  ontvangNieuw(m, tRaak, nu) {
+    if (m.token === this.nieuwToken) return "dubbel";
+    if (this.fase === "spel" && this.rol === "A" && this.token != null && this.volg === 0 && this.rang === 3 && this.slagen === 0) {
+      if (m.token < this.token) return "botsing-gewonnen";                       // tegelijk begonnen: hoogste token blijft A
+    }
+    this.rol = ander(m.rol); this.sessie = m.sessie; this.tempo = m.tempo; this.Tc = tcVanTempo(m.tempo); this.score = { A: 0, B: 0 };
+    this.volg = m.volg; this.rang = 3; this.laatsteRol = m.rol; this.nieuwToken = m.token; this.token = null;
+    this.kwijtReeks = 0; this.deadline = null; this.herhaalOp = null; this.fase = "spel"; this.slagen = 0; this.rally = 0; this.gehoord = true;
+    this.zetBal({ van: m.rol, x0: 0.5, vx: SERVEVX[m.token % 8] * PONG.VXMAX, soort: "service" }, tRaak, nu);
+    this.e("gestart", { rol: this.rol, Tc: this.Tc, tRaak, kopie: m.kopie });
+    return "gestart";
+  }
+  stoppen() { this.fase = "lobby"; this.bal = null; this.deadline = null; this.herhaalOp = null; this.rol = null; this.nieuwToken = null; this.token = null; }
+}
+
+// ---------------------------------------------------------------- 5. gesimuleerde lucht (testmodus en headless tests)
+class Lucht {
+  constructor(o = {}) { this.fs = 48000; this.tx = []; this.historie = []; this.luisteraars = []; this.r = rng(o.zaad || 7); this.blackout = false; this.zet(o); }
+  zet(o) { this.ruis = o.ruis ?? 0.05; this.verlies = o.verlies ?? 0; this.galm = o.galm ?? true; this.storing = o.storing ?? 0; this.demping = o.demping ?? 0.35; }
+  zend(tonen, tGlobaal, bron) {
+    const x = synthTonen(tonen, this.fs, 0.5, { galm: this.galm }), weg = new Set();
+    for (const l of this.luisteraars) if (l !== bron && (this.blackout || this.r() < this.verlies)) weg.add(l);
+    this.tx.push({ t: tGlobaal, x, bron, weg, eind: tGlobaal + x.length / this.fs });
+    this.historie.push({ t: tGlobaal, eind: tGlobaal + x.length / this.fs, bron, weg: [...weg] }); if (this.historie.length > 4000) this.historie.shift();
+    this.tx = this.tx.filter(t => t.eind > tGlobaal - 5);
+  }
+  // l: { id, fs, ppm, pos, vertraging, r } — sample j van luisteraar l hoort bij globale tijd (pos+j)/(fs·(1+ppm)) − vertraging
+  render(l, n) {
+    const out = new Float32Array(n), fsL = l.fs * (1 + l.ppm);
+    for (const tx of this.tx) {
+      if (tx.weg.has(l.id)) continue;
+      const amp = tx.bron === l.id ? 1 : this.demping;
+      const j0 = Math.max(0, Math.ceil((tx.t + l.vertraging) * fsL - l.pos)), j1 = Math.min(n, Math.floor((tx.eind + l.vertraging) * fsL - l.pos));
+      for (let j = j0; j < j1; j++) { const u = ((l.pos + j) / fsL - l.vertraging - tx.t) * this.fs, i = Math.floor(u), f = u - i; out[j] += amp * ((tx.x[i] || 0) * (1 - f) + (tx.x[i + 1] || 0) * f); }
+    }
+    for (let j = 0; j < n; j++) out[j] += this.ruis * gauss(l.r);
+    if (this.storing && l.r() < this.storing * n / fsL) {                         // korte ruisstoot (deur, bestek, stem)
+      const a = Math.floor(l.r() * n), len = Math.min(n - a, Math.round(0.12 * fsL)); for (let j = a; j < a + len; j++) out[j] += 0.8 * gauss(l.r);
+    }
+    l.pos += n; return out;
+  }
+}
+class VirtueelApparaat {
+  // o: { fs, ppm, offset (klokverschil t.o.v. globaal), vertraging (in + uit, s), zaad }
+  constructor(lucht, id, o = {}) {
+    this.lucht = lucht; this.id = id; this.offset = o.offset || 0; this.g = 0;
+    this.l = { id, fs: o.fs || 48000, ppm: (o.ppm || 0) * 1e-6, pos: 0, vertraging: o.vertraging ?? 0.1, r: rng(o.zaad || (id === "A" ? 11 : 22)) };
+    lucht.luisteraars.push(id);
+    this.verb = new Verbinding({ fs: this.l.fs, nu: () => this.g + this.offset, plan: (tonen, t) => lucht.zend(tonen, t - this.offset, id) });
+  }
+  nu() { return this.g + this.offset; }
+  stap(g) {
+    this.g = g; const fsL = this.l.fs * (1 + this.l.ppm), doel = Math.floor(g * fsL);
+    while (this.l.pos < doel) { const n = Math.min(2048, doel - this.l.pos), blok = this.lucht.render(this.l, n); this.verb.duw(blok, this.l.pos / fsL + this.offset); }
+  }
+}
+// computerspeler: schat waar de bal aankomt en beweegt het batje er met beperkte snelheid naartoe (met een foutje)
+class Bot {
+  constructor(o = {}) { this.fout = o.fout ?? 0.07; this.snelheid = o.snelheid ?? 1.6; this.r = rng(o.zaad || 5); this.doelVoor = null; this.doel = 0.5; }
+  stuur(k, nu, batL, dt) {
+    const b = k.bal;
+    if (k.fase === "spel" && b && b.van !== k.rol && !b.gemist) {
+      const p = k.lokaal(nu);
+      if (this.doelVoor !== b) { this.doelVoor = b; const aan = k.lokaal(b.t0 + k.Tc, b); this.doel = aan.x + gauss(this.r) * this.fout + (this.r() - 0.5) * 1.4 * PONG.BAT; }
+      if (p && p.y > 0.75) return batL;                                          // nog ver weg: wachten
+    } else if (k.fase !== "spel" || !b || b.van === k.rol) this.doel = 0.5;
+    const d = Math.max(-this.snelheid * dt, Math.min(this.snelheid * dt, this.doel - batL));
+    return Math.max(0, Math.min(1, batL + d));
+  }
+}
+// twee virtuele telefoons + lucht + (optioneel) bots. Gebruikt door de testmodus en door test_pong.mjs.
+class TestWereld {
+  constructor(o = {}) {
+    this.lucht = new Lucht(o.lucht || {}); this.g = 0; this.log = []; this.slagen = {}; this.sync = [];
+    const opt = { A: { fs: 48000, offset: 1000.123, vertraging: 0.09, ...(o.A || {}) }, B: { fs: 44100, ppm: 80, offset: -357.9, vertraging: 0.14, ...(o.B || {}) } };
+    this.tel = {};
+    for (const id of ["A", "B"]) {
+      const app = new VirtueelApparaat(this.lucht, id, opt[id]), r = rng(o.zaad ? o.zaad + id.charCodeAt(0) : id.charCodeAt(0) * 7);
+      const t = { id, app, bat: 0.5, bot: o.bots === false ? null : new Bot({ zaad: (o.zaad || 1) * 31 + id.charCodeAt(0), fout: o.botFout ?? 0.07 }) };
+      t.kern = new PongKern({ nu: () => app.nu(), zend: (m, ts) => app.verb.verstuur(m, ts), bezet: () => app.verb.bezet(app.nu()), rnd: r,
+        gebeurtenis: (naam, d) => this.gebeurtenis(t, naam, d) });
+      app.verb.bijBericht = (m, tE, info) => { const res = t.kern.ontvang(m, tE, app.nu()); this.log.push({ g: this.g, tel: id, ont: m.soort, kopie: m.kopie, volg: m.volg, res }); };
+      this.tel[id] = t;
+    }
+    this.aanroep = o.gebeurtenis || null;
+  }
+  gebeurtenis(t, naam, d) {
+    const glob = d.tRaak != null ? d.tRaak - t.app.offset : null;
+    if ((naam === "raak" || naam === "service" && d.door === "ik" || naam === "gestart" && t.kern.token != null) && glob != null) this.slagen[t.kern.volg + ":" + t.id] = glob;
+    if ((naam === "tegenRaak" || naam === "service" && d.door === "ander" || naam === "gestart" && t.kern.token == null) && glob != null) {
+      const bron = this.slagen[(d.volg ?? 0) + ":" + ander(t.id)];
+      if (bron != null) this.sync.push({ fout: glob - bron, kopie: d.kopie, laat: d.laat });
+    }
+    this.log.push({ g: this.g, tel: t.id, naam, ...("score" in d ? { score: d.score } : {}) });
+    this.aanroep && this.aanroep(t, naam, d);
+  }
+  stap(dt) {
+    this.g += dt;
+    for (const id of ["A", "B"]) this.tel[id].app.stap(this.g);
+    for (const id of ["A", "B"]) { const t = this.tel[id], nu = t.app.nu(); if (t.bot) t.bat = t.bot.stuur(t.kern, nu, t.bat, dt); t.kern.tik(nu, t.bat); }
+  }
+  // overlappende uitzendingen van verschillende telefoons (zou nooit mogen: halfduplex)
+  botsingen() { const h = this.lucht.historie, hoorbaar = x => x.weg.length < this.lucht.luisteraars.length - 1;   // niemand hoort het: geen schade
+    return h.filter((a, i) => h.some((b, j) => j > i && a.bron !== b.bron && a.t < b.eind && b.t < a.eind && hoorbaar(a) && hoorbaar(b))).length; }
+}
+if (typeof globalThis !== "undefined") globalThis.PongKernExport = { FM, BANDEN, SNELHEID, crc8, rng, gauss, rsCodeer, rsDecodeer, rsPakket, pakketSymbolen, pakketTonen, tonenDuur, synthTonen, Ontvanger,
+  SOORT, codeerBericht, decodeerBericht, PAKKET, PONG, tcVanTempo, kiesTempo, vouw, Verbinding, PongKern, Lucht, VirtueelApparaat, Bot, TestWereld, mediaan, hexB };
+</script>
+<script>
+// ===================================================================================================================
+// UI — schermen, tekenen, geluid, microfoon. Alle spel- en modemlogica zit in de kern hierboven.
+// ===================================================================================================================
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const fmt = (x, n = 2) => Number.isFinite(x) ? x.toLocaleString("nl-NL", { minimumFractionDigits: n, maximumFractionDigits: n }) : "–";
+const klem = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const minderBeweging = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------------------------------------------------------------- instellingen en schermen
+const inst = { rustig: 0, bediening: "slepen", geluid: true };
+function toon(id) {
+  $$(".scherm").forEach(s => s.classList.toggle("actief", s.id === id));
+  if (id !== "test") stopTest();
+  if (id !== "spel") stopDemo();
+  window.scrollTo(0, 0);
+  const f = $("#" + id + " h1, #" + id + " h2, #" + id + " .knop"); if (f && id !== "spel") f.setAttribute("tabindex", "-1"), f.focus({ preventScroll: true });
+}
+$$("[data-terug]").forEach(k => k.onclick = () => { const op = $(".scherm.actief").id; toon(op === "lobby" ? "check" : "welkom"); });
+function segment(attr, cb) {
+  $$(`[data-${attr}]`).forEach(k => k.onclick = () => { $$(`[data-${attr}]`).forEach(x => x.setAttribute("aria-pressed", x === k ? "true" : "false")); cb(k.dataset[attr]); });
+}
+segment("tempo", v => inst.rustig = +v);
+segment("geluid", v => inst.geluid = v === "aan");
+segment("bediening", async v => {
+  inst.bediening = v;
+  if (v === "kantelen" && typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission) {
+    try { if (await DeviceOrientationEvent.requestPermission() !== "granted") throw 0; } catch { $("#lobby-tekst").textContent = "Kantelen mag niet van de browser; we gebruiken slepen."; $('[data-bediening="slepen"]').click(); }
+  }
+});
+
+// ---------------------------------------------------------------- audio
+let actx = null;
+function audio() {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+const nuEcht = () => performance.now() / 1000;
+// verschil tussen audioklok en spelklok; getOutputTimestamp houdt rekening met de uitgangsvertraging
+function ctxOffset() {
+  try { const ts = actx.getOutputTimestamp && actx.getOutputTimestamp(); if (ts && ts.performanceTime > 0 && ts.contextTime > 0) return ts.contextTime - ts.performanceTime / 1000; } catch { }
+  return actx.currentTime - nuEcht() - (actx.outputLatency || actx.baseLatency || 0);
+}
+// één modempakket inplannen (fase-continu, zoals de Playground-zender)
+function planEcht(tonen, t) {
+  const a = audio(); let t0 = t + ctxOffset(); if (t0 < a.currentTime + 0.01) t0 = a.currentTime + 0.01;
+  const o = a.createOscillator(), g = a.createGain(), v = 0.5; let tt = t0;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.01);
+  for (const [f, d] of tonen) { o.frequency.setValueAtTime(f, tt); tt += d; }
+  g.gain.setValueAtTime(v, tt - 0.01); g.gain.linearRampToValueAtTime(0, tt);
+  o.connect(g).connect(a.destination); o.start(t0); o.stop(tt + 0.02);
+}
+// zachte geluidjes, laag (< 1,1 kHz, door een laagdoorlaatfilter): storen de stille band (15–19 kHz) niet
+const Geluid = {
+  speel(f, ms, vol = 0.06, type = "sine", naar = null, na = 0) {
+    if (!inst.geluid || !actx) return;
+    const a = actx, t = a.currentTime + 0.01 + na, o = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = 1600; o.type = type; o.frequency.setValueAtTime(f, t);
+    if (naar) o.frequency.exponentialRampToValueAtTime(naar, t + ms / 1000);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
+    o.connect(lp).connect(g).connect(a.destination); o.start(t); o.stop(t + ms / 1000 + 0.05);
+  },
+  raak() { this.speel(392, 150, 0.09, "triangle", 523); },
+  binnen() { this.speel(160, 320, 0.05, "sine", 240); },
+  muur() { this.speel(294, 70, 0.04); },
+  mis() { this.speel(240, 420, 0.08, "triangle", 110); },
+  punt() { this.speel(523, 130, 0.07, "triangle"); this.speel(659, 200, 0.07, "triangle", null, 0.13); },
+  winst() { [523, 659, 784, 1047].forEach((f, i) => this.speel(f, 240, 0.07, "triangle", null, i * 0.15)); },
+  verlies() { [392, 330, 262].forEach((f, i) => this.speel(f, 280, 0.06, "triangle", null, i * 0.18)); },
+  start() { [262, 392].forEach((f, i) => this.speel(f, 160, 0.06, "triangle", null, i * 0.12)); },
+};
+
+// ---------------------------------------------------------------- weergave van één telefoon (spel en testmodus)
+class TelefoonView {
+  constructor(root, o = {}) {
+    this.o = o; root.innerHTML = "";
+    root.insertAdjacentHTML("beforeend", `<div class="hud"><div class="sc mij"><span class="lbl">Jij</span><b>0</b></div>
+      <button class="radio" aria-label="Verbinding: details"><i></i><span>stil</span></button>
+      <div class="sc ander"><span class="lbl">Ander</span><b>0</b></div></div><canvas></canvas><div class="status" role="status" aria-live="polite"></div>`);
+    this.cv = root.querySelector("canvas"); this.ctx = this.cv.getContext("2d");
+    this.elMij = root.querySelector(".sc.mij b"); this.elAnder = root.querySelector(".sc.ander b");
+    this.elRadio = root.querySelector(".radio"); this.elRadioT = this.elRadio.querySelector("span"); this.elStatus = root.querySelector(".status");
+    this.spoor = []; this.fx = []; this.balRef = null; this.vorigeU = null; this.melding = null; this.vorigeScore = "0-0"; this.statusNu = ""; this.radioNu = "";
+    if (o.opRadio) this.elRadio.onclick = o.opRadio; else this.elRadio.tabIndex = -1;
+  }
+  geometrie() {
+    const W = this.cv.clientWidth, H = this.cv.clientHeight, pad = 12, top = 44, lijn = H - Math.max(48, H * 0.1), fw = W - 2 * pad;
+    const inner = fw / (1 + 2 * PONG.BALR), r = PONG.BALR * inner;
+    return { W, H, pad, top, lijn, inner, r, X: x => pad + r + x * inner, Y: y => lijn - (y / PONG.FVIS) * (lijn - top) };
+  }
+  xNaarBat(clientX) { const b = this.cv.getBoundingClientRect(), g = this.geometrie(); return klem((clientX - b.left - g.pad - g.r) / g.inner); }
+  meld(tekst, duur = 2.6) { this.melding = { tekst, tot: performance.now() + duur * 1000 }; }
+  effect(soort, extra = {}) { this.fx.push({ soort, t: performance.now(), ...extra }); }
+  zetScore(k) {
+    const mij = k.rol ? k.score[k.rol] : 0, and = k.rol ? k.score[ander(k.rol)] : 0, s = mij + "-" + and;
+    if (s === this.vorigeScore) return;
+    const [m0, a0] = this.vorigeScore.split("-").map(Number); this.vorigeScore = s;
+    this.elMij.textContent = mij; this.elAnder.textContent = and;
+    for (const [el, nieuw, oud] of [[this.elMij, mij, m0], [this.elAnder, and, a0]]) if (nieuw > oud) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+  }
+  zetRadio(zendt, hoort) {
+    const s = zendt ? "zendt" : hoort ? "hoort" : "";
+    if (s === this.radioNu) return; this.radioNu = s;
+    this.elRadio.classList.toggle("zendt", zendt); this.elRadio.classList.toggle("hoort", !zendt && hoort);
+    this.elRadioT.textContent = zendt ? "zendt" : hoort ? "hoort" : "stil";
+  }
+  statusTekst(k, nu, p) {
+    if (this.melding && performance.now() < this.melding.tot) return this.melding.tekst;
+    const b = k.bal;
+    if (k.fase === "lobby") return "Wachten op een nieuw spel…";
+    if (k.fase === "punt") return "Jij serveert zo…";
+    if (k.fase === "einde") return "Afgelopen.";
+    if (!b || !p) return "";
+    if (b.van === k.rol) {
+      if (p.y <= PONG.FVIS) return "";
+      if (p.y < 1) return "Bal vliegt door de lucht naar de ander…";
+      return nu > b.t0 + k.Tc + 5 ? "Wachten op de ander… (" + Math.max(0, Math.ceil(k.deadline - nu)) + ")" : "De ander is aan slag…";
+    }
+    return p.y > PONG.FVIS ? "Bal komt eraan!" : "";
+  }
+  teken(k, nu, batL, radio) {
+    const cv = this.cv, d = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    if (!W || !H) return;
+    if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+    const c = this.ctx, G = this.geometrie(), { pad, top, lijn, r, X, Y } = G, tMs = performance.now();
+    c.setTransform(d, 0, 0, d, 0, 0);
+    // achtergrond met neonraster
+    const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#160a2e"); bg.addColorStop(0.35, "#0a0d24"); bg.addColorStop(1, "#05060f");
+    c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    c.lineWidth = 1; c.strokeStyle = "rgba(80,90,200,.16)"; c.beginPath();
+    for (let i = 1; i < 6; i++) { const x = pad + (W - 2 * pad) * i / 6; c.moveTo(x, top); c.lineTo(x, H); }
+    const schuif = minderBeweging ? 0 : (tMs / 1000 * 18) % 40;
+    for (let y = lijn + 20 - schuif; y > top; y -= 40) { c.moveTo(pad, y); c.lineTo(W - pad, y); }
+    c.stroke();
+    // zijwanden
+    c.save(); c.shadowColor = "#2ef2ff"; c.shadowBlur = 12; c.strokeStyle = "rgba(46,242,255,.85)"; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(pad, top); c.lineTo(pad, H); c.moveTo(W - pad, top); c.lineTo(W - pad, H); c.stroke(); c.restore();
+    // portaal naar de andere telefoon
+    const pg = c.createLinearGradient(0, 0, 0, top + 34); pg.addColorStop(0, "rgba(255,61,242,.55)"); pg.addColorStop(1, "rgba(255,61,242,0)");
+    c.fillStyle = pg; c.fillRect(0, 0, W, top + 34);
+    c.save(); c.shadowColor = "#ff3df2"; c.shadowBlur = 14; c.strokeStyle = "#ff3df2"; c.lineWidth = 2; c.setLineDash([10, 8]); c.lineDashOffset = minderBeweging ? 0 : -tMs / 40;
+    c.beginPath(); c.moveTo(pad, top); c.lineTo(W - pad, top); c.stroke(); c.restore();
+    c.fillStyle = "rgba(255,220,250,.85)"; c.font = "600 11px ui-monospace, Menlo, Consolas, monospace"; c.textAlign = "center"; c.fillText("▲ ANDERE TELEFOON ▲", W / 2, 16);
+    const b = k.bal, p = b && !b.weg ? k.lokaal(nu) : null;
+    // de bal in de lucht: deeltjes in het portaal
+    if (p && p.y > PONG.FVIS && !b.gemist) {
+      const weg = b.van === k.rol, bijAnder = weg && p.y >= 1, n = 7;
+      c.save(); c.shadowColor = weg ? "#2ef2ff" : "#fff36b"; c.shadowBlur = 10; c.fillStyle = weg ? "rgba(46,242,255,.9)" : "rgba(255,243,107,.95)";
+      for (let i = 0; i < n; i++) {
+        const f = ((tMs / 900 + i / n) % 1), yy = weg ? top + 30 - f * 30 : top - 4 + f * 30, xx = W / 2 + Math.sin(i * 2.1 + tMs / 500) * (W * 0.25);
+        if (!bijAnder) { c.globalAlpha = 0.25 + 0.6 * (weg ? 1 - f : f); c.beginPath(); c.arc(xx, yy, 2.4, 0, 7); c.fill(); }
+      }
+      c.restore();
+      if (!weg) { const naar = (1 - p.y) / (1 - PONG.FVIS); c.fillStyle = "rgba(255,243,107,.9)"; c.fillRect(W / 2 - 40, top + 6, 80 * klem(1 - (p.y - PONG.FVIS) / (1 - 2 * PONG.FVIS)), 3); void naar; }
+      if (bijAnder) { c.globalAlpha = 0.5 + 0.4 * Math.sin(tMs / 260); c.fillStyle = "#ff3df2"; c.beginPath(); c.arc(W / 2, top - 12, 5, 0, 7); c.fill(); c.globalAlpha = 1; }
+    }
+    // spoor + bal
+    if (b !== this.balRef) { this.balRef = b; this.spoor = []; this.vorigeU = null; if (b && b.van !== k.rol) this.binnenGemeld = false; }
+    if (p && p.y <= PONG.FVIS + 0.03 && p.y > -0.35) {
+      const bx = X(p.x), by = Y(p.y);
+      if (b.van !== k.rol && !this.binnenGemeld) { this.binnenGemeld = true; this.effect("binnen", { x: bx }); this.o.opBinnen && this.o.opBinnen(); }
+      const u = Math.floor(b.x0 + b.vx * (nu - b.t0));                           // weerkaatsing = sprong in het ongevouwen getal
+      if (this.vorigeU != null && u !== this.vorigeU && p.y > 0.01) { this.effect("muur", { x: p.x < 0.5 ? pad : W - pad, y: by }); this.o.opMuur && this.o.opMuur(); }
+      this.vorigeU = u;
+      this.spoor.push([bx, by]); if (this.spoor.length > (minderBeweging ? 1 : 14)) this.spoor.shift();
+      c.save(); c.globalCompositeOperation = "lighter";
+      this.spoor.forEach(([x, y], i) => { const a = (i + 1) / this.spoor.length; c.fillStyle = `rgba(255,${200 + 40 * a | 0},120,${0.22 * a})`; c.beginPath(); c.arc(x, y, r * (0.4 + 0.6 * a), 0, 7); c.fill(); });
+      c.restore();
+      c.save(); c.shadowColor = b.gemist ? "#ff4d6d" : "#fff36b"; c.shadowBlur = 22; c.fillStyle = b.gemist ? "#ff8aa0" : "#fffbd0";
+      c.globalAlpha = p.y < 0 ? klem(1 + p.y * 3) : 1; c.beginPath(); c.arc(bx, by, r, 0, 7); c.fill(); c.restore();
+    } else if (p && p.y > PONG.FVIS + 0.03) this.spoor = [];
+    // batje
+    const bx = X(batL), bw = PONG.BAT * G.inner;
+    c.save(); c.shadowColor = "#2ef2ff"; c.shadowBlur = 20; c.fillStyle = "#2ef2ff";
+    const bt = lijn + r, bh = Math.max(8, r * 0.9); this.rondeRect(c, bx - bw, bt, 2 * bw, bh, bh / 2); c.fill();
+    c.shadowBlur = 0; c.fillStyle = "rgba(255,255,255,.7)"; this.rondeRect(c, bx - bw + 4, bt + 2, 2 * bw - 8, 2, 1); c.fill(); c.restore();
+    // hint voor de duim
+    if (k.fase !== "spel" || (b && b.van === k.rol && p && p.y > PONG.FVIS)) { c.fillStyle = "rgba(154,163,214,.35)"; c.font = "12px system-ui, sans-serif"; c.textAlign = "center"; c.fillText("⟵  sleep  ⟶", W / 2, H - 12); }
+    // effecten
+    this.fx = this.fx.filter(f => tMs - f.t < 700);
+    for (const f of this.fx) {
+      const a = (tMs - f.t) / 700;
+      c.save();
+      if (f.soort === "raak") { c.strokeStyle = `rgba(46,242,255,${1 - a})`; c.lineWidth = 3; c.shadowColor = "#2ef2ff"; c.shadowBlur = 16; c.beginPath(); c.arc(X(f.x), lijn, r + a * 46, 0, 7); c.stroke(); }
+      if (f.soort === "mis") { const g = c.createLinearGradient(0, H, 0, H - 160); g.addColorStop(0, `rgba(255,77,109,${0.55 * (1 - a)})`); g.addColorStop(1, "rgba(255,77,109,0)"); c.fillStyle = g; c.fillRect(0, H - 160, W, 160); }
+      if (f.soort === "punt") { c.fillStyle = `rgba(77,255,154,${1 - a})`; c.font = "800 30px ui-monospace, Menlo, monospace"; c.textAlign = "center"; c.shadowColor = "#4dff9a"; c.shadowBlur = 16; c.fillText("+1", W / 2, H * 0.45 - a * 40); }
+      if (f.soort === "binnen") { c.fillStyle = `rgba(255,243,107,${0.5 * (1 - a)})`; c.beginPath(); c.arc(f.x, top, 10 + a * 30, 0, 7); c.fill(); }
+      if (f.soort === "muur") { c.fillStyle = `rgba(46,242,255,${0.6 * (1 - a)})`; c.beginPath(); c.arc(f.x, f.y, 4 + a * 16, 0, 7); c.fill(); }
+      c.restore();
+    }
+    // HUD
+    this.zetScore(k); this.zetRadio(radio.zendt, radio.hoort);
+    const st = this.statusTekst(k, nu, p); if (st !== this.statusNu) { this.statusNu = st; this.elStatus.textContent = st; }
+  }
+  rondeRect(c, x, y, w, h, rr) { c.beginPath(); c.moveTo(x + rr, y); c.arcTo(x + w, y, x + w, y + h, rr); c.arcTo(x + w, y + h, x, y + h, rr); c.arcTo(x, y + h, x, y, rr); c.arcTo(x, y, x + w, y, rr); c.closePath(); }
+}
+// gebeurtenis uit de kern → melding, effect en geluid op een weergave
+function verwerkGebeurtenis(view, k, naam, d, metGeluid) {
+  const G = metGeluid ? Geluid : null;
+  if (naam === "gestart") { view.meld(`Spel begint! Jij bent telefoon ${d.rol}. Eerste bij ${PONG.DOEL} wint.`, 3.5); G && G.start(); }
+  if (naam === "raak") { view.effect("raak", { x: k.rol === "B" ? 1 - d.x : d.x }); G && G.raak(); }
+  if (naam === "tegenRaak" && d.laat) view.meld("Bericht kwam laat door; de bal is even bijgesteld.");
+  if (naam === "mis") { view.effect("mis"); view.meld("Gemist! Punt voor de ander."); G && G.mis(); }
+  if (naam === "punt" && d.voorMij) { view.effect("punt"); view.meld("Punt voor jou!"); G && G.punt(); }
+  if (naam === "service" && d.door === "ander" && d.reden === "kwijt") view.meld("De bal was kwijt in de lucht. Nieuwe service.", 3.5);
+  if (naam === "kwijt") view.meld("Niets gehoord van de ander. Ik serveer opnieuw.", 3.5);
+  if (naam === "standHersteld") view.meld("Stand bijgewerkt (een puntmelding was gemist).");
+  if (naam === "rolwissel") view.meld("Rollen rechtgezet.");
+  if (naam === "einde") { G && (d.gewonnen ? G.winst() : G.verlies()); }
+}
+
+// ---------------------------------------------------------------- logo-animatie op het welkomstscherm
+(function logo() {
+  const cv = $("#logo"), c = cv.getContext("2d"); let t0 = performance.now();
+  function f(t) {
+    if (!$("#welkom").classList.contains("actief")) { requestAnimationFrame(f); return; }
+    const d = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== W * d) { cv.width = W * d; cv.height = H * d; }
+    c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
+    const s = (t - t0) / 1000, bx = W / 2 + Math.sin(s * 0.9) * (W / 2 - 30), by = H / 2 + Math.asin(Math.sin(s * 1.6)) / (Math.PI / 2) * (H / 2 - 22);
+    c.strokeStyle = "rgba(80,90,200,.25)"; c.setLineDash([6, 6]); c.beginPath(); c.moveTo(W / 2, 8); c.lineTo(W / 2, H - 8); c.stroke(); c.setLineDash([]);
+    c.save(); c.shadowBlur = 18; c.shadowColor = "#2ef2ff"; c.fillStyle = "#2ef2ff"; c.fillRect(14, by - 22, 7, 44);
+    c.shadowColor = "#ff3df2"; c.fillStyle = "#ff3df2"; c.fillRect(W - 21, H / 2 + (by - H / 2) * 0.85 - 22, 7, 44);
+    c.shadowColor = "#fff36b"; c.fillStyle = "#fffbd0"; c.beginPath(); c.arc(bx, by, 6, 0, 7); c.fill(); c.restore();
+    if (!minderBeweging) requestAnimationFrame(f);
+  }
+  requestAnimationFrame(f);
+})();
+
+// ---------------------------------------------------------------- echt spel: microfoon, luidspreker, één telefoon
+const echt = { verb: null, kern: null, view: null, stroom: null, proc: null, analyser: null, bat: 0.5, gamma: null, lus: null, vloer: null, wakeLock: null, pingTimer: null, andereGehoord: false };
+$("#naar-check").onclick = () => { audio(); toon("check"); };
+$("#mic-aan").onclick = async () => {
+  if (echt.stroom) return;
+  const a = audio(); $("#mic-status").textContent = "Toestemming vragen…";
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $("#mic-status").textContent = "Deze browser geeft geen microfoon. Open de pagina via https of localhost (zie LEES_MIJ.md)."; return; }
+  try { echt.stroom = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { $("#mic-status").textContent = "Geen toegang tot de microfoon (" + e.name + "). Sta de microfoon toe in de browserinstellingen en probeer opnieuw."; return; }
+  const bron = a.createMediaStreamSource(echt.stroom); echt.proc = a.createScriptProcessor(2048, 1, 1);
+  echt.verb = new Verbinding({ fs: a.sampleRate, nu: nuEcht, plan: planEcht });
+  echt.proc.onaudioprocess = e => { try { echt.verb.duw(e.inputBuffer.getChannelData(0), nuEcht()); } catch (err) { console.error(err); } };
+  const stil = a.createGain(); stil.gain.value = 0; bron.connect(echt.proc).connect(stil).connect(a.destination);
+  echt.analyser = a.createAnalyser(); echt.analyser.fftSize = 4096; echt.analyser.smoothingTimeConstant = 0.2; bron.connect(echt.analyser);
+  echt.kern = new PongKern({ nu: nuEcht, zend: (m, t) => echt.verb.verstuur(m, t), bezet: () => echt.verb.bezet(nuEcht()), gebeurtenis: opEchtGebeurtenis });
+  echt.verb.bijBericht = (m, tE) => { echt.andereGehoord = true; zetVinkAnder(); echt.kern.ontvang(m, tE, nuEcht()); };
+  echt.verb.bijEcho = e => { if (e.m.soort === SOORT.PING) pingGelukt(e); };
+  $("#mic-status").textContent = `Microfoon aan (${a.sampleRate} Hz). Bekijk de meter en druk op de testknop.`;
+  $("#mic-aan").hidden = true; $("#check-kaart").hidden = false; $("#naar-lobby").disabled = false;
+  meterLus();
+};
+function meterLus() {
+  const an = echt.analyser, buf = new Float32Array(an.frequencyBinCount), hz = actx.sampleRate / an.fftSize;
+  const lo = Math.round(15000 / hz), hi = Math.min(buf.length - 1, Math.round(19200 / hz));
+  const stap = () => {
+    if (!$("#check").classList.contains("actief")) { setTimeout(stap, 300); return; }
+    an.getFloatFrequencyData(buf); let s = 0; for (let i = lo; i <= hi; i++) s += 10 ** (buf[i] / 10);
+    const db = 10 * Math.log10(s / (hi - lo + 1) + 1e-20);
+    echt.vloer = echt.vloer == null ? db : Math.min(db, echt.vloer + 0.05);           // langzaam meelopende ondergrens
+    const pct = v => klem((v + 110) / 80) * 100;
+    $("#meter-i").style.width = pct(db) + "%"; $("#meter-b").style.left = pct(echt.vloer) + "%";
+    $("#meter-tekst").textContent = `Nu ${fmt(db, 0)} dB · achtergrond ${fmt(echt.vloer, 0)} dB${echt.verb.hoort() ? " · hoort een bericht!" : ""}`;
+    requestAnimationFrame(stap);
+  };
+  stap();
+}
+function zetVink(id, staat, tekst) { const ic = $("#" + id + "-ic"); ic.textContent = staat === "goed" ? "✓" : staat === "fout" ? "✗" : "…"; ic.className = "ic " + staat; $("#" + id).textContent = tekst; }
+function zetVinkAnder() { zetVink("v-ander", "goed", "Andere telefoon gehoord! Jullie kunnen elkaar verstaan."); }
+$("#ping").onclick = () => {
+  if (!echt.verb) return;
+  if (echt.verb.bezet(nuEcht())) { zetVink("v-zelf", "wacht", "Even wachten: er klinkt al een bericht…"); return; }
+  echt.verb.verstuur({ soort: SOORT.PING, rol: "A", sessie: 0, volg: 0, token: Math.floor(Math.random() * 16384) }, nuEcht() + 0.15, 1);
+  zetVink("v-zelf", "wacht", "Fluistert… (1,6 s)"); $("#ping").disabled = true;
+  clearTimeout(echt.pingTimer);
+  echt.pingTimer = setTimeout(() => { $("#ping").disabled = false; zetVink("v-zelf", "fout", "Niets gehoord. Volume helemaal open? Microfoon niet afgedekt? Sommige telefoons laten hoge tonen niet door; probeer dan een andere telefoon of browser."); }, 4500);
+};
+function pingGelukt(e) {
+  clearTimeout(echt.pingTimer); $("#ping").disabled = false;
+  zetVink("v-zelf", "goed", `Ja! Bericht van ${fmt(PONG.P, 1)} s geluid, gedecodeerd na ${fmt(e.duur, 2)} s (vertraging ${fmt(e.lat * 1000, 0)} ms).`);
+}
+$("#naar-lobby").onclick = () => { toon("lobby"); echt.kern.stoppen(); };
+function begin(kern, verb, nu, viewMeld) {
+  if (verb.bezet(nu())) { viewMeld("Even wachten, er klinkt nog een bericht…"); setTimeout(() => begin(kern, verb, nu, viewMeld), 500); return; }
+  const dec = Math.max(PONG.DEC, (mediaan(verb.stats.naEinde) || 0) + 0.1);
+  kern.begin(nu(), { rustig: inst.rustig, dec });
+}
+$("#begin").onclick = () => { audio(); begin(echt.kern, echt.verb, nuEcht, t => $("#lobby-tekst").textContent = t); };
+function opEchtGebeurtenis(naam, d) {
+  const k = echt.kern;
+  if (naam === "gestart") { startEchtSpel(); $("#einde").classList.remove("actief"); $("#weg").classList.remove("actief"); }
+  if (naam === "ping" && $("#lobby").classList.contains("actief")) $("#lobby-tekst").textContent = "Andere telefoon gehoord. Wie begint?";
+  if (!echt.view) return;
+  verwerkGebeurtenis(echt.view, k, naam, d, true);
+  if (naam === "kwijt" && d.reeks >= 3) $("#weg").classList.add("actief");
+  if (naam === "einde") {
+    $("#einde-titel").textContent = d.gewonnen ? "Jij wint!" : "De ander wint";
+    $("#einde-titel").style.color = d.gewonnen ? "var(--groen)" : "var(--magenta)";
+    $("#einde-stand").textContent = `${d.score[k.rol]} – ${d.score[ander(k.rol)]}`;
+    setTimeout(() => $("#einde").classList.add("actief"), 900);
+  }
+}
+function startEchtSpel() {
+  if (!echt.view) echt.view = new TelefoonView($("#spel-tel"), { opRadio: toonInfo, opMuur: () => Geluid.muur(), opBinnen: () => Geluid.binnen() });
+  echt.view.vorigeScore = "x"; toon("spel");
+  try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w => echt.wakeLock = w).catch(() => { }); } catch { }
+  if (echt.lus) return;
+  const lus = () => {
+    if (!$("#spel").classList.contains("actief") || !echt.kern) { echt.lus = null; return; }
+    const nu = nuEcht();
+    if (inst.bediening === "kantelen" && echt.gamma != null) echt.bat += (klem(0.5 + echt.gamma / 32) - echt.bat) * 0.35;
+    echt.kern.tik(nu, echt.bat);
+    echt.view.teken(echt.kern, nu, echt.bat, { zendt: echt.verb.zendt(nu), hoort: echt.verb.hoort() });
+    echt.lus = requestAnimationFrame(lus);
+  };
+  echt.lus = requestAnimationFrame(lus);
+}
+setInterval(() => { if (echt.kern && echt.kern.fase !== "lobby" && document.hidden) echt.kern.tik(nuEcht(), echt.bat); }, 100);   // ook als de rAF stilstaat
+addEventListener("deviceorientation", e => { if (e.gamma != null) echt.gamma = e.gamma; });
+{
+  const el = $("#spel-tel");
+  const zet = e => { if (inst.bediening === "slepen" && echt.view) echt.bat = echt.view.xNaarBat(e.clientX); };
+  el.addEventListener("pointerdown", e => { el.setPointerCapture && el.setPointerCapture(e.pointerId); zet(e); });
+  el.addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "touch") zet(e); });
+}
+function stopEcht() { if (echt.kern) echt.kern.stoppen(); $("#einde").classList.remove("actief"); $("#weg").classList.remove("actief"); try { echt.wakeLock && echt.wakeLock.release(); } catch { } toon("lobby"); }
+$("#stop").onclick = () => { if (echt.kern && echt.kern.fase === "spel" && !confirm("Spel stoppen?")) return; stopEcht(); };
+$("#einde-stop").onclick = stopEcht; $("#weg-stop").onclick = stopEcht;
+$("#weg-door").onclick = () => { $("#weg").classList.remove("actief"); if (echt.kern) echt.kern.kwijtReeks = 0; };
+$("#opnieuw").onclick = () => { $("#einde").classList.remove("actief"); begin(echt.kern, echt.verb, nuEcht, t => echt.view.meld(t)); };
+function toonInfo() {
+  const k = echt.kern, v = echt.verb; if (!k || !v) return;
+  const rij = (a, b) => `<span>${a}</span><b>${b}</b>`;
+  $("#info-inhoud").innerHTML = [rij("Rol", k.rol || "–"), rij("Baltijd per overtocht", fmt(k.Tc, 1) + " s"), rij("Geluid per bericht", fmt(PONG.P, 2) + " s"),
+    rij("Gemeten tot gedecodeerd", fmt(v.gemetenDuur(), 2) + " s"), rij("Audiovertraging (gemeten)", fmt(v.latCorr * 1000, 0) + " ms"),
+    rij("Verzonden (kopieën)", v.stats.verzonden), rij("Ontvangen van de ander", v.stats.ontvangen), rij("Eigen echo's gehoord", v.stats.echo), rij("Kapotte pakketten", v.stats.kapot),
+    rij("Samplefrequentie", v.fs + " Hz")].join("");
+  $("#info").classList.add("actief");
+}
+$("#info-sluit").onclick = () => $("#info").classList.remove("actief");
+
+// ---------------------------------------------------------------- testmodus: twee telefoons, gesimuleerde lucht
+const KANALEN = { perfect: { ruis: 0.05, verlies: 0, storing: 0 }, normaal: { ruis: 0.3, verlies: 0.03, storing: 0.05 }, slecht: { ruis: 0.4, verlies: 0.2, storing: 0.1 },
+  heel: { ruis: 0.4, verlies: 0.4, storing: 0.1 }, stil: { ruis: 0.2, verlies: 0, storing: 0 } };
+const test = { w: null, views: null, timer: null, raf: null, start: 0, log: [], toets: {} };
+$("#naar-test").onclick = () => { audio(); toon("test"); startTest(); };
+function testLog(tekst) { const g = test.w ? test.w.g : 0; test.log.push(`${fmt(g, 1).padStart(6)} s  ${tekst}`); if (test.log.length > 80) test.log.shift(); const el = $("#testlog"); el.textContent = test.log.slice().reverse().join("\n"); }
+const NAMEN = { raak: "slaat", tegenRaak: "ontvangt slag", mis: "mist", punt: "krijgt punt", service: "service", kwijt: "bal kwijt → serveert opnieuw", einde: "einde", gestart: "spel gestart", standHersteld: "stand hersteld", rolwissel: "rol rechtgezet" };
+function startTest() {
+  stopTest();
+  const k = KANALEN[$("#t-kanaal").value];
+  const w = new TestWereld({ zaad: Math.floor(Math.random() * 1e6), lucht: { ...k, zaad: Math.floor(Math.random() * 1e6) }, gebeurtenis: (t, naam, d) => {
+    if (naam === "ping" || naam === "vreemd") return;
+    verwerkGebeurtenis(test.views[t.id], t.kern, naam, d, t.id === "A");
+    if (NAMEN[naam]) testLog(`${t.id} ${NAMEN[naam]}${d.laat ? " (laat, bal bijgesteld)" : ""}${d.kopie === 1 ? " (via 2e kopie)" : ""}${d.score ? "  stand " + d.score.A + "–" + d.score.B : ""}`);
+  } });
+  w.lucht.blackout = $("#t-kanaal").value === "stil";
+  test.w = w; test.log = []; $("#testlog").textContent = "";
+  test.views = { A: new TelefoonView($("#tel-a"), { opMuur: () => Geluid.muur(), opBinnen: () => Geluid.binnen() }), B: new TelefoonView($("#tel-b")) };
+  zetBesturing();
+  w.tel.A.app.verb.bijEcho = e => { if (!test.eersteDuur) { test.eersteDuur = e.duur; } };
+  test.start = performance.now();
+  test.timer = setInterval(() => {
+    const doel = (performance.now() - test.start) / 1000, dt = 2048 / 48000;
+    let n = 0; while (w.g < doel - 1e-6 && n++ < 40) { const st = Math.min(dt, doel - w.g); for (const id of ["A", "B"]) { const t = w.tel[id]; if (!t.bot) beweegToetsen(t, id, st); } w.stap(st); }
+    if (doel - w.g > 1) test.start += (doel - w.g) * 1000;                        // achterstand (tab op de achtergrond): niet inhalen
+  }, 25);
+  const teken = () => {
+    if (!test.w) return;
+    for (const id of ["A", "B"]) { const t = w.tel[id], nu = t.app.nu(); test.views[id].teken(t.kern, nu, t.bat, { zendt: t.app.verb.zendt(nu), hoort: t.app.verb.hoort() }); }
+    tekenLucht(w); tekenStats(w);
+    test.raf = requestAnimationFrame(teken);
+  };
+  test.raf = requestAnimationFrame(teken);
+  setTimeout(() => { if (test.w === w && w.tel.A.kern.fase === "lobby") w.tel.A.kern.begin(w.tel.A.app.nu()); }, 600);
+}
+function stopTest() { clearInterval(test.timer); cancelAnimationFrame(test.raf); test.w = null; }
+function zetBesturing() {
+  if (!test.w) return;
+  const w = test.w;
+  w.tel.A.bot = $("#t-a").value === "bot" ? new Bot({ zaad: 3 }) : null;
+  w.tel.B.bot = $("#t-b").value === "bot" ? new Bot({ zaad: 4 }) : null;
+}
+$("#t-a").onchange = zetBesturing; $("#t-b").onchange = zetBesturing;
+$("#t-kanaal").onchange = () => { if (!test.w) return; const v = $("#t-kanaal").value; test.w.lucht.zet(KANALEN[v]); test.w.lucht.blackout = v === "stil"; testLog("kanaal: " + $("#t-kanaal").selectedOptions[0].textContent); };
+$("#test-start").onclick = () => { audio(); startTest(); };
+for (const [id, sel] of [["A", "#tel-a"], ["B", "#tel-b"]]) {
+  const el = $(sel);
+  const zet = e => { const t = test.w && test.w.tel[id]; if (t && !t.bot) t.bat = test.views[id].xNaarBat(e.clientX); };
+  el.addEventListener("pointerdown", e => { el.setPointerCapture && el.setPointerCapture(e.pointerId); zet(e); });
+  el.addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "touch") zet(e); });
+}
+addEventListener("keydown", e => { test.toets[e.key.toLowerCase()] = true; if (test.w && ["arrowleft", "arrowright"].includes(e.key.toLowerCase())) e.preventDefault(); });
+addEventListener("keyup", e => { test.toets[e.key.toLowerCase()] = false; });
+function beweegToetsen(t, id, dt) {
+  const [l, r] = id === "A" ? ["arrowleft", "arrowright"] : ["a", "d"], v = (test.toets[r] ? 1 : 0) - (test.toets[l] ? 1 : 0);
+  if (v) t.bat = klem(t.bat + v * 1.5 * dt);
+}
+function tekenLucht(w) {
+  const cv = $("#lucht-cv"); if (!cv.clientWidth) return;
+  const d = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d; }
+  const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
+  c.strokeStyle = "rgba(80,90,200,.35)"; c.setLineDash([4, 6]); c.beginPath(); c.moveTo(W / 2, 0); c.lineTo(W / 2, H); c.stroke(); c.setLineDash([]);
+  for (const tx of w.lucht.historie) {
+    if (w.g < tx.t || w.g > tx.eind + 0.4) continue;
+    const f = klem((w.g - tx.t) / (tx.eind - tx.t)), vanA = tx.bron === "A", y = H * (vanA ? 1 - f : f), kwijt = tx.weg.length > 0;
+    c.save(); c.shadowBlur = 12; c.shadowColor = vanA ? "#2ef2ff" : "#ff3df2"; c.fillStyle = kwijt ? "#ff4d6d" : vanA ? "#2ef2ff" : "#ff3df2";
+    c.beginPath(); c.arc(W / 2 + (vanA ? -9 : 9), y, 6, 0, 7); c.fill(); c.restore();
+    if (kwijt) { c.fillStyle = "#ff4d6d"; c.font = "bold 11px system-ui"; c.textAlign = "center"; c.fillText("kwijt", W / 2, y - 10); }
+  }
+}
+let laatsteStats = 0;
+function tekenStats(w) {
+  if (performance.now() - laatsteStats < 300) return; laatsteStats = performance.now();
+  const A = w.tel.A, B = w.tel.B, s = w.sync.slice(-30).filter(x => !x.laat).map(x => Math.abs(x.fout) * 1000);
+  const duur = mediaan([...A.app.verb.stats.duur, ...B.app.verb.stats.duur]);
+  const vak = (b, t) => `<div><b>${b}</b><span>${t}</span></div>`;
+  $("#teststats").innerHTML = [vak(fmt(A.kern.Tc, 1) + " s", "baltijd per overtocht"), vak(fmt(PONG.P, 2) + " s", "geluid per bericht (15 tonen + 2 markeringen)"),
+    vak(fmt(duur, 2) + " s", "gemeten: begin geluid → gedecodeerd"), vak(`${A.app.verb.stats.verzonden + B.app.verb.stats.verzonden} / ${A.app.verb.stats.ontvangen + B.app.verb.stats.ontvangen}`, "kopieën verzonden / ontvangen"),
+    vak(w.log.filter(x => x.naam === "kwijt").length, "keer bal kwijt (hersynchronisatie)"), vak(s.length ? fmt(mediaan(s), 0) + " ms" : "–", "verschil tussen de schermen (raakmoment)"),
+    vak(`${A.kern.score.A}–${A.kern.score.B}`, "stand bij A (A–B)"), vak(`${B.kern.score.A}–${B.kern.score.B}`, "stand bij B (A–B)")].join("");
+}
+
+// ---------------------------------------------------------------- demo van het spelscherm (zonder microfoon): #demo
+let demo = null;
+function startDemo() {
+  const w = new TestWereld({ zaad: 5, lucht: KANALEN.normaal, gebeurtenis: (t, naam, d) => { if (t.id === "A" && echt.view) verwerkGebeurtenis(echt.view, t.kern, naam, d, false); } });
+  echt.view = new TelefoonView($("#spel-tel")); toon("spel"); demo = { w, start: performance.now() };
+  demo.timer = setInterval(() => { const doel = (performance.now() - demo.start) / 1000; let n = 0; while (w.g < doel && n++ < 40) w.stap(Math.min(2048 / 48000, doel - w.g)); }, 25);
+  w.tel.A.kern.begin(w.tel.A.app.nu());
+  const f = () => { if (!demo) return; const t = w.tel.A, nu = t.app.nu(); echt.view.teken(t.kern, nu, t.bat, { zendt: t.app.verb.zendt(nu), hoort: t.app.verb.hoort() }); demo.raf = requestAnimationFrame(f); };
+  demo.raf = requestAnimationFrame(f);
+}
+function stopDemo() { if (!demo) return; clearInterval(demo.timer); cancelAnimationFrame(demo.raf); demo = null; echt.view = null; }
+
+// ---------------------------------------------------------------- start
+window.__pong = { test, echt, PONG };
+if (location.hash === "#test") { toon("test"); startTest(); }
+if (location.hash === "#demo") startDemo();
+</script>
+</body>
+</html>
