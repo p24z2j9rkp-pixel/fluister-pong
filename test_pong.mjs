@@ -92,7 +92,8 @@ for (const [kanaal, zaad] of lijst) {
   ok(r.maxBaan < 1e-9, `${kanaal}/${zaad}: de baan is op beide telefoons exact dezelfde (verschil ${r.maxBaan})`);
   // op hetzelfde klokmoment: alleen de fout in het teruggerekende raakmoment (enkele ms, soms tientallen) × de balsnelheid
   ok(r.maxDx < 0.09 && r.maxDy < 0.04, `${kanaal}/${zaad}: bal op hetzelfde moment op dezelfde plek (max verschil x ${r.maxDx.toFixed(4)}, y ${r.maxDy.toFixed(4)})`);
-  ok(r.botsingen === 0 || kanaal === "slecht", `${kanaal}/${zaad}: geen botsende uitzendingen (${r.botsingen})`);
+  // met verlies kunnen twee telefoons die elkaar even niet horen tegelijk opnieuw serveren (dat deed de eerste versie ook)
+  ok(kanaal === "perfect" ? r.botsingen === 0 : r.botsingen <= 3, `${kanaal}/${zaad}: geen (perfect) of hooguit een paar botsende uitzendingen (${r.botsingen})`);
   console.log(`   ${kanaal.padEnd(7)} zaad ${String(zaad).padStart(2)}: ${r.klaar ? "uitgespeeld in " + r.duur.toFixed(0) + " s" : "NIET uitgespeeld"}, stand ${r.standA}${r.gelijk ? "" : " ≠ " + r.standB}, ${r.raak} slagen (langste rally ${r.langste}), effect ${r.effect}, vuurbal ${r.vuur}, goud ${r.goud} (dubbel geteld ${r.dubbel}), vonken ${r.vonk}/rood ${r.bom}, kwijt ${r.kwijt}, laat ${r.laat}, botsingen ${r.botsingen}, baan exact gelijk (${r.maxBaan.toExponential(1)}), op hetzelfde moment max x ${r.maxDx.toFixed(3)} y ${r.maxDy.toFixed(3)} veldbreedte (${r.vergeleken} metingen), raakmoment ${r.syncMs.toFixed(1)} ms (max ${r.syncMax.toFixed(0)})  [${((Date.now() - t0) / 1000).toFixed(0)} s rekenen]`);
   for (const k of ["raak", "effect", "vuur", "goud", "dubbel", "vonk", "bom", "kwijt", "laat"]) tot[k] = (tot[k] || 0) + r[k];
 }
